@@ -1,0 +1,15 @@
+# CPU-only PyTorch (laptop):  pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# GPU (Colab/Kaggle): the preinstalled torch is fine.
+torch>=2.2
+torchvision
+open_clip_torch>=2.24
+scikit-learn
+numpy
+pillow
+tqdm
+matplotlib
+requests
+pyarrow
+beautifulsoup4
+telethon
+gradio>=5

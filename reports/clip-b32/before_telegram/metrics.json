@@ -1,0 +1,306 @@
+{
+ "backbone": "clip-b32",
+ "n_train": 10969,
+ "n_val": 2735,
+ "n_test": 2698,
+ "trained_classes": 42,
+ "total_dishes": 73,
+ "chosen": {
+  "knn_k": 20,
+  "logreg_C": 10,
+  "text_init_reg": 0.0,
+  "seen_offset_gamma": 2.0
+ },
+ "gamma_selection_on_hidden_classes": [
+  {
+   "gamma": 0.0,
+   "seen": 90.8,
+   "hidden": 10.9,
+   "hmean": 19.5
+  },
+  {
+   "gamma": 0.5,
+   "seen": 90.7,
+   "hidden": 14.1,
+   "hmean": 24.3
+  },
+  {
+   "gamma": 1.0,
+   "seen": 90.6,
+   "hidden": 18.1,
+   "hmean": 30.2
+  },
+  {
+   "gamma": 1.5,
+   "seen": 90.1,
+   "hidden": 25.4,
+   "hmean": 39.6
+  },
+  {
+   "gamma": 2.0,
+   "seen": 89.7,
+   "hidden": 33.4,
+   "hmean": 48.7
+  },
+  {
+   "gamma": 2.5,
+   "seen": 88.2,
+   "hidden": 42.0,
+   "hmean": 56.9
+  },
+  {
+   "gamma": 3.0,
+   "seen": 85.3,
+   "hidden": 51.3,
+   "hmean": 64.1
+  },
+  {
+   "gamma": 3.5,
+   "seen": 80.5,
+   "hidden": 60.3,
+   "hmean": 68.9
+  },
+  {
+   "gamma": 4.0,
+   "seen": 73.6,
+   "hidden": 66.1,
+   "hmean": 69.6
+  },
+  {
+   "gamma": 4.5,
+   "seen": 63.8,
+   "hidden": 70.6,
+   "hmean": 67.0
+  },
+  {
+   "gamma": 5.0,
+   "seen": 51.1,
+   "hidden": 73.9,
+   "hmean": 60.4
+  },
+  {
+   "gamma": 5.5,
+   "seen": 37.5,
+   "hidden": 75.7,
+   "hmean": 50.2
+  },
+  {
+   "gamma": 6.0,
+   "seen": 26.3,
+   "hidden": 76.3,
+   "hmean": 39.1
+  }
+ ],
+ "test": {
+  "zero-shot": {
+   "closed": {
+    "top1": 50.74,
+    "top5": 89.92,
+    "macro_f1": 51.15
+   },
+   "open": {
+    "top1": 47.37,
+    "top5": 86.4,
+    "macro_f1": 50.46
+   }
+  },
+  "knn": {
+   "closed": {
+    "top1": 85.36,
+    "top5": 98.44,
+    "macro_f1": 82.77
+   },
+   "open": {
+    "top1": 85.36,
+    "top5": 98.44,
+    "macro_f1": 82.77
+   }
+  },
+  "logreg": {
+   "closed": {
+    "top1": 88.95,
+    "top5": 99.15,
+    "macro_f1": 87.47
+   },
+   "open": null
+  },
+  "text-init": {
+   "closed": {
+    "top1": 89.03,
+    "top5": 99.26,
+    "macro_f1": 87.57
+   },
+   "open": {
+    "top1": 89.03,
+    "top5": 99.07,
+    "macro_f1": 87.58
+   }
+  },
+  "calibrated": {
+   "closed": {
+    "top1": 89.03,
+    "top5": 99.26,
+    "macro_f1": 87.57
+   },
+   "open": {
+    "top1": 87.77,
+    "top5": 98.15,
+    "macro_f1": 87.34
+   }
+  }
+ },
+ "test_predictions_into_zero_shot_only_classes": 61,
+ "zero_shot_classes_receiving_them": {
+  "blinchik": 21,
+  "tort": 11,
+  "perashki": 10,
+  "tandir-kabob": 3,
+  "tuxum-barak": 3,
+  "qovurma-baliq": 3,
+  "pizza": 2,
+  "moshxorda": 1,
+  "moshkichiri": 1,
+  "qozon-kabob": 1,
+  "dolma": 1,
+  "shivit-oshi": 1,
+  "sumalak": 1,
+  "halim": 1,
+  "kartoshka-pyure": 1
+ },
+ "top_confusions": [
+  {
+   "true": "shashlyk-kuskovoi",
+   "pred": "shashlyk-chicken",
+   "count": 19,
+   "share_of_true": 0.268
+  },
+  {
+   "true": "irimshik",
+   "pred": "talkan-zhent",
+   "count": 12,
+   "share_of_true": 0.069
+  },
+  {
+   "true": "shashlyk-chicken",
+   "pred": "shashlyk-kuskovoi",
+   "count": 12,
+   "share_of_true": 0.194
+  },
+  {
+   "true": "beshbarmak-wo-kazy",
+   "pred": "beshbarmak-w-kazy",
+   "count": 9,
+   "share_of_true": 0.148
+  },
+  {
+   "true": "shashlyk-minced-meat",
+   "pred": "shashlyk-chicken",
+   "count": 8,
+   "share_of_true": 0.19
+  },
+  {
+   "true": "shashlyk-minced-meat",
+   "pred": "shashlyk-kuskovoi",
+   "count": 7,
+   "share_of_true": 0.167
+  },
+  {
+   "true": "talkan-zhent",
+   "pred": "irimshik",
+   "count": 7,
+   "share_of_true": 0.078
+  },
+  {
+   "true": "beshbarmak-w-kazy",
+   "pred": "beshbarmak-wo-kazy",
+   "count": 7,
+   "share_of_true": 0.159
+  },
+  {
+   "true": "shashlyk-kuskovoi-v",
+   "pred": "shashlyk-chicken",
+   "count": 7,
+   "share_of_true": 0.241
+  },
+  {
+   "true": "asip",
+   "pred": "kazy-karta",
+   "count": 6,
+   "share_of_true": 0.162
+  },
+  {
+   "true": "shashlyk-chicken-v",
+   "pred": "shashlyk-chicken",
+   "count": 6,
+   "share_of_true": 0.182
+  },
+  {
+   "true": "tushpara-wo-soup",
+   "pred": "manty",
+   "count": 5,
+   "share_of_true": 0.055
+  },
+  {
+   "true": "suzbe",
+   "pred": "kurt",
+   "count": 5,
+   "share_of_true": 0.081
+  },
+  {
+   "true": "manty",
+   "pred": "tushpara-wo-soup",
+   "count": 4,
+   "share_of_true": 0.063
+  },
+  {
+   "true": "hvorost",
+   "pred": "chak-chak",
+   "count": 4,
+   "share_of_true": 0.028
+  }
+ ],
+ "per_class_accuracy": {
+  "plov": 97.0,
+  "samsa": 90.6,
+  "manty": 92.1,
+  "lagman-w-soup": 89.3,
+  "lagman-wo-soup": 77.3,
+  "lagman-fried": 84.2,
+  "shashlyk-kuskovoi": 62.0,
+  "shashlyk-kuskovoi-v": 65.5,
+  "shashlyk-minced-meat": 52.4,
+  "shashlyk-chicken": 69.4,
+  "shashlyk-chicken-v": 72.7,
+  "shorpa": 92.5,
+  "soup-plain": 95.8,
+  "tushpara-w-soup": 94.0,
+  "tushpara-wo-soup": 90.1,
+  "tushpara-fried": 82.6,
+  "naryn": 96.4,
+  "kazy-karta": 84.8,
+  "asip": 54.1,
+  "kuyrdak": 96.6,
+  "orama": 84.2,
+  "achichuk": 100.0,
+  "cheburek": 91.5,
+  "doner-lavash": 85.0,
+  "doner-nan": 86.4,
+  "taba-nan": 94.1,
+  "kattama-nan": 89.4,
+  "shelpek": 93.8,
+  "bauyrsak": 90.3,
+  "chak-chak": 94.6,
+  "hvorost": 83.7,
+  "sushki": 93.0,
+  "airan-katyk": 95.7,
+  "kymyz-kymyran": 89.8,
+  "kurt": 93.4,
+  "suzbe": 87.1,
+  "irimshik": 91.4,
+  "talkan-zhent": 80.0,
+  "beshbarmak-w-kazy": 81.8,
+  "beshbarmak-wo-kazy": 82.0,
+  "nauryz-kozhe": 96.2,
+  "sheep-head": 100.0
+ }
+}

@@ -1,0 +1,10 @@
+# Telegram channels to collect dish photos from, one per line.
+# Accepts @username, username, or a https://t.me/username link.
+# Example:
+# @some_catering_channel
+https://t.me/abet_expresss
+https://t.me/Obed_time
+https://t.me/halol_luqma_food
+https://t.me/Ixlosfood_uz
+https://t.me/+VhcoZJahA8VjYTBi
+https://t.me/cheflunch_kadirov
