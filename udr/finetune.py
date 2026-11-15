@@ -117,7 +117,8 @@ def main():
     train_dl, val_dl, test_dl = mk("train", train_tf, True), mk("val", preprocess, False), mk("test", preprocess, False)
     tg_dl = None
     if args.telegram:
-        tg_train, tg_held = telegram_split(ids, {y for _, y in train_dl.dataset.items}, args.min_class_images)
+        cafd_classes = {ids[p.name] for p in (CAFD_DIR / "train").iterdir() if p.name in ids}
+        tg_train, tg_held = telegram_split(ids, cafd_classes, args.min_class_images)
         train_dl.dataset.items += tg_train[:limit]
         held = Folder(CAFD_DIR / "val", preprocess, ids, 0)
         held.items = tg_held[:limit]
