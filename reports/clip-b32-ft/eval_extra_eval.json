@@ -1,0 +1,161 @@
+{
+ "n": 97,
+ "top1": 75.3,
+ "top5": 95.9,
+ "zs_top1": 78.4,
+ "per_dish": {
+  "blinchik": {
+   "n": 4,
+   "top1": 4,
+   "top5": 4,
+   "zs_top1": 4,
+   "wrong_as": {}
+  },
+  "borsh": {
+   "n": 8,
+   "top1": 8,
+   "top5": 8,
+   "zs_top1": 8,
+   "wrong_as": {}
+  },
+  "burger": {
+   "n": 9,
+   "top1": 9,
+   "top5": 9,
+   "zs_top1": 9,
+   "wrong_as": {}
+  },
+  "dimlama": {
+   "n": 5,
+   "top1": 1,
+   "top5": 5,
+   "zs_top1": 3,
+   "wrong_as": {
+    "kuyrdak": 4
+   }
+  },
+  "dolma": {
+   "n": 9,
+   "top1": 7,
+   "top5": 7,
+   "zs_top1": 7,
+   "wrong_as": {
+    "kuyrdak": 2
+   }
+  },
+  "grechka": {
+   "n": 3,
+   "top1": 2,
+   "top5": 3,
+   "zs_top1": 3,
+   "wrong_as": {
+    "talkan-zhent": 1
+   }
+  },
+  "hot-dog": {
+   "n": 6,
+   "top1": 4,
+   "top5": 6,
+   "zs_top1": 5,
+   "wrong_as": {
+    "doner-nan": 1,
+    "tushpara-fried": 1
+   }
+  },
+  "kartoshka-fri": {
+   "n": 8,
+   "top1": 8,
+   "top5": 8,
+   "zs_top1": 8,
+   "wrong_as": {}
+  },
+  "makaron": {
+   "n": 7,
+   "top1": 7,
+   "top5": 7,
+   "zs_top1": 7,
+   "wrong_as": {}
+  },
+  "mastava": {
+   "n": 1,
+   "top1": 0,
+   "top5": 1,
+   "zs_top1": 0,
+   "wrong_as": {
+    "borsh": 1
+   }
+  },
+  "olivye": {
+   "n": 7,
+   "top1": 6,
+   "top5": 7,
+   "zs_top1": 6,
+   "wrong_as": {
+    "salat": 1
+   }
+  },
+  "pizza": {
+   "n": 7,
+   "top1": 6,
+   "top5": 7,
+   "zs_top1": 6,
+   "wrong_as": {
+    "plov": 1
+   }
+  },
+  "qovurma-baliq": {
+   "n": 4,
+   "top1": 1,
+   "top5": 3,
+   "zs_top1": 1,
+   "wrong_as": {
+    "shashlyk-kuskovoi": 2,
+    "tovuq": 1
+   }
+  },
+  "qozon-kabob": {
+   "n": 3,
+   "top1": 0,
+   "top5": 2,
+   "zs_top1": 0,
+   "wrong_as": {
+    "kuyrdak": 3
+   }
+  },
+  "shivit-oshi": {
+   "n": 1,
+   "top1": 0,
+   "top5": 1,
+   "zs_top1": 0,
+   "wrong_as": {
+    "makaron": 1
+   }
+  },
+  "sumalak": {
+   "n": 6,
+   "top1": 2,
+   "top5": 6,
+   "zs_top1": 2,
+   "wrong_as": {
+    "soup-plain": 3,
+    "kymyz-kymyran": 1
+   }
+  },
+  "tandir-kabob": {
+   "n": 2,
+   "top1": 1,
+   "top5": 2,
+   "zs_top1": 0,
+   "wrong_as": {
+    "kuyrdak": 1
+   }
+  },
+  "tort": {
+   "n": 7,
+   "top1": 7,
+   "top5": 7,
+   "zs_top1": 7,
+   "wrong_as": {}
+  }
+ }
+}

@@ -57,9 +57,11 @@ def embed_folder(model, preprocess, root: Path, batch_size=64, workers=3, limit_
     ds = FolderDataset(root, preprocess, limit_per_class)
     dl = torch.utils.data.DataLoader(ds, batch_size=batch_size, num_workers=workers)
     xs, ys, idx = [], [], []
+    device = next(model.parameters()).device
     for imgs, labels, i in tqdm(dl, desc=root.name):
-        feats = torch.nn.functional.normalize(model.encode_image(imgs), dim=-1)
-        xs.append(feats.half().numpy()); ys.append(labels.numpy()); idx.append(i.numpy())
+        with torch.autocast(device.type, enabled=device.type == "cuda"):
+            feats = torch.nn.functional.normalize(model.encode_image(imgs.to(device)).float(), dim=-1)
+        xs.append(feats.half().cpu().numpy()); ys.append(labels.numpy()); idx.append(i.numpy())
     x, y, idx = np.concatenate(xs), np.concatenate(ys).astype(np.int32), np.concatenate(idx)
     keep = y >= 0
     paths = np.array([str(ds.items[i][0].relative_to(root)) for i in idx])
@@ -76,6 +78,7 @@ def main():
     args = ap.parse_args()
 
     model, preprocess, _ = load_backbone(args.backbone)
+    model.to("cuda" if torch.cuda.is_available() else "cpu")  # GPU on Colab / Kaggle
     out = FEATURES_DIR / args.backbone
     out.mkdir(parents=True, exist_ok=True)
     jobs = {"telegram": TELEGRAM_DIR / "labeled"} if args.telegram else {s: CAFD_DIR / s for s in args.splits}

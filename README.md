@@ -75,33 +75,36 @@ To add a new dish, add an entry to `udr/dishes.json` (names, an English descript
 class once `data/telegram/labeled/<id>/` contains at least 50 photos (`--min-class-images` in
 `udr.train`); with fewer, the dish stays zero-shot because a handful of photos makes it worse.
 
-## Training on a stronger machine (GPU)
+## Training on a GPU (Google Colab or Kaggle)
 
-The repository holds code only; `data/` and `models/` are not in git. To move the work:
+`notebooks/udr_train.ipynb` does everything inside the GPU session; no dataset has to be stored on
+the laptop. It embeds the `udr/` code (regenerate with `python scripts/make_notebook.py` after code
+changes), downloads CAFD, builds the extra training photos (`udr.extra_data`: CAFSD crops and
+TurkishFoods-25 dolma), shrinks all photos to 512 px (`udr.shrink_images`), runs the frozen baseline
+and then `udr.finetune --telegram --extra`.
 
-1. On the laptop, pack the labelled Telegram photos (the raw channel photos are not needed):
-   ```powershell
-   tar -a -cf telegram_labeled.zip -C data/telegram labeled review.csv
-   ```
-   Copy `telegram_labeled.zip` to the other machine by any private route (USB, Drive, scp).
-2. On the GPU machine:
-   ```bash
-   git clone <this repo> && cd uzbek-dish-recognizer
-   pip install -r requirements.txt            # torch with CUDA is usually preinstalled
-   python -m udr.download_data                # CAFD, 1 GB
-   mkdir -p data/telegram && unzip telegram_labeled.zip -d data/telegram
-   python -m udr.finetune --smoke --telegram  # 1 minute check that everything is in place
-   python -m udr.finetune --epochs 8 --telegram
-   ```
-   Add `--backbone clip-b16` for the larger backbone. The result is saved to
-   `models/<backbone>-ft/finetuned.pt`; CAFD test accuracy and the Telegram hold-out accuracy are
-   printed at the end.
+1. Colab: File -> Upload notebook, Runtime -> T4 GPU, connect. Kaggle: needs a phone-verified account
+   for GPU and internet; attach the Telegram zip as a private dataset.
+2. Drag `data/telegram_labeled.zip` into the Files panel (`/content`), wait for the upload to finish.
+3. Run all cells (about 1 h on a free T4: 12 min CAFSD download, 30 min for 8 epochs).
+4. Download `udr_out.zip` (model + metrics, 330 MB) and unpack it in the project folder.
 
-The frozen-backbone pipeline (`udr.features --telegram`, then `udr.train`) also runs there, and
-much faster than on the laptop.
+`udr.predict`, `udr.app` and `udr.eval_folder` use `models/<backbone>-ft/finetuned.pt` when it exists
+(`--frozen` forces the frozen-backbone head). Dishes without training photos are scored by their text
+description, because fine-tuning pushes their classifier rows below every trained dish.
 
-Not done yet: `udr.predict` and `udr.app` load only the frozen-backbone head (`head.pt`), not
-`finetuned.pt`, and the Telegram labels are automatic and unreviewed.
+Result of the first run (clip-b32, 8 epochs, 26,718 training photos, 61 trained dishes):
+
+| | frozen backbone | fine-tuned + extra data |
+|---|---|---|
+| CAFD test top-1 | 88.4 % | 92.4 % |
+| CAFD test top-1, all 73 dishes competing (`udr.predict`) | 87.2 % | 92.1 % |
+| Telegram hold-out top-1 (grouped split) | 64.4 % | 64.3 % |
+| Extra-data hold-out top-1 (3,046 photos) | | 91.5 % |
+| 97 web photos, top-1 / top-5 | 73.2 / 99.0 % | 75.3 / 95.9 % |
+
+1,332 of the 18,506 extra photos were near-copies of CAFD val/test or Telegram hold-out photos and
+were dropped before splitting. Data sources and licences: `reports/Food image datasets for Uzbek dishes.md`.
 
 ## Layout
 
@@ -116,7 +119,10 @@ udr/app.py               Gradio demo
 udr/telegram_collect.py  download photos and captions from Telegram channels
 udr/telegram_import.py   Telegram Desktop HTML export -> same layout as telegram_collect
 udr/telegram_label.py    captions + model -> weakly-labelled dataset
-udr/finetune.py          end-to-end fine-tuning on a GPU
+udr/finetune.py          end-to-end fine-tuning on a GPU (--telegram, --extra)
+udr/extra_data.py        extra training photos from open datasets (CAFSD, TurkishFoods-25, Kaggle folders)
+udr/shrink_images.py     shrink photos in place before GPU training
+notebooks/udr_train.ipynb  Colab / Kaggle training notebook (scripts/make_notebook.py writes it)
 ```
 
 ## Data licence

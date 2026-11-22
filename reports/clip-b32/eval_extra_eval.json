@@ -1,6 +1,6 @@
 {
  "n": 97,
- "top1": 67.0,
+ "top1": 73.2,
  "top5": 99.0,
  "zs_top1": 74.2,
  "per_dish": {
@@ -15,33 +15,30 @@
   },
   "borsh": {
    "n": 8,
-   "top1": 4,
+   "top1": 5,
    "top5": 7,
    "zs_top1": 4,
    "wrong_as": {
     "shorpa": 2,
-    "mastava": 1,
-    "achichuk": 1
+    "mastava": 1
    }
   },
   "burger": {
    "n": 9,
-   "top1": 6,
+   "top1": 7,
    "top5": 9,
    "zs_top1": 7,
    "wrong_as": {
-    "doner-nan": 2,
-    "qovurma-baliq": 1
+    "doner-nan": 2
    }
   },
   "dimlama": {
    "n": 5,
-   "top1": 1,
+   "top1": 2,
    "top5": 5,
    "zs_top1": 3,
    "wrong_as": {
-    "kuyrdak": 2,
-    "beshbarmak-wo-kazy": 2
+    "kuyrdak": 3
    }
   },
   "dolma": {
@@ -55,12 +52,11 @@
   },
   "grechka": {
    "n": 3,
-   "top1": 1,
+   "top1": 2,
    "top5": 3,
    "zs_top1": 2,
    "wrong_as": {
-    "sumalak": 1,
-    "talkan-zhent": 1
+    "sumalak": 1
    }
   },
   "hot-dog": {
@@ -81,12 +77,10 @@
   },
   "makaron": {
    "n": 7,
-   "top1": 6,
+   "top1": 7,
    "top5": 7,
    "zs_top1": 7,
-   "wrong_as": {
-    "lagman-w-soup": 1
-   }
+   "wrong_as": {}
   },
   "mastava": {
    "n": 1,
@@ -141,11 +135,11 @@
   },
   "sumalak": {
    "n": 6,
-   "top1": 2,
+   "top1": 3,
    "top5": 6,
    "zs_top1": 5,
    "wrong_as": {
-    "soup-plain": 3,
+    "soup-plain": 2,
     "kymyz-kymyran": 1
    }
   },

@@ -58,9 +58,10 @@ def build(rec: Recognizer) -> gr.Blocks:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--backbone", default=DEFAULT_BACKBONE)
+    ap.add_argument("--frozen", action="store_true", help="use the frozen-backbone head even if a fine-tuned model exists")
     ap.add_argument("--share", action="store_true", help="create a temporary public gradio.live link")
     args = ap.parse_args()
-    build(Recognizer(args.backbone)).launch(share=args.share)
+    build(Recognizer(args.backbone, finetuned=False if args.frozen else None)).launch(share=args.share)
 
 
 if __name__ == "__main__":

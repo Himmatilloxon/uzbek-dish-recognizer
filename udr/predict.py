@@ -20,17 +20,42 @@ NOT_FOOD_PROMPTS = [
 FOOD_PROMPTS = ["a photo of food", "a photo of a dish on a plate", "a photo of a meal", "a photo of a drink"]
 
 
+def finetuned_path(backbone: str) -> Path:
+    return MODELS_DIR / f"{backbone}-ft" / "finetuned.pt"
+
+
 class Recognizer:
-    def __init__(self, backbone: str = DEFAULT_BACKBONE, head_path: Path | None = None):
+    """finetuned=None uses models/<backbone>-ft/finetuned.pt (udr.finetune) when it exists, otherwise the
+    frozen-backbone head models/<backbone>/head.pt (udr.train). head_path forces a frozen-backbone head."""
+
+    def __init__(self, backbone: str = DEFAULT_BACKBONE, head_path: Path | None = None, finetuned: bool | None = None):
         self.model, self.preprocess, tokenizer = load_backbone(backbone)
-        ckpt = torch.load(head_path or MODELS_DIR / backbone / "head.pt", map_location="cpu")
+        if finetuned is None:
+            finetuned = head_path is None and finetuned_path(backbone).exists()
         by_id = {d.id: d for d in load_dishes()}
+        if finetuned:
+            ckpt = torch.load(finetuned_path(backbone), map_location="cpu")
+            self.model.visual.load_state_dict(ckpt["visual"])
+            state = ckpt["head"]
+            trained = ckpt.get("trained_ids", ckpt["dish_ids"])
+        else:
+            ckpt = torch.load(head_path or MODELS_DIR / backbone / "head.pt", map_location="cpu")
+            state, trained = ckpt["state"], ckpt["trained_ids"]
+        self.kind = "finetuned" if finetuned else "frozen"
         self.dishes: list[Dish] = [by_id[i] for i in ckpt["dish_ids"]]
-        self.trained = set(ckpt["trained_ids"])
-        self.head = Head(torch.zeros_like(ckpt["state"]["weight"]), 1.0)
-        self.head.load_state_dict(ckpt["state"])
+        self.trained = set(trained)
+        self.head = Head(torch.zeros_like(state["weight"]), 1.0)
+        self.head.load_state_dict(state)
         self.head.eval()
         self.text_protos = text_prototypes(self.model, tokenizer, self.dishes)  # untrained zero-shot classifier
+        if finetuned:
+            # Fine-tuning pushes the rows of dishes without photos down, so they are never predicted
+            # (0 of 18 web photos, top-5 included). Score those dishes by their text description instead,
+            # as the frozen pipeline does; the fine-tuned image tower stays aligned with the text tower.
+            untrained = torch.tensor([d.id not in self.trained for d in self.dishes])
+            with torch.no_grad():
+                self.head.weight[untrained] = self.text_protos[untrained]
+                self.head.bias[untrained] = self.head.bias[~untrained].mean()
         with torch.no_grad():
             enc =lambda p: torch.nn.functional.normalize(self.model.encode_text(tokenizer(p)), dim=-1)
             self.gate = torch.cat([enc(FOOD_PROMPTS), enc(NOT_FOOD_PROMPTS)]).float()
@@ -65,8 +90,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("images", nargs="+", type=Path)
     ap.add_argument("--backbone", default=DEFAULT_BACKBONE)
+    ap.add_argument("--frozen", action="store_true", help="use the frozen-backbone head even if a fine-tuned model exists")
     args = ap.parse_args()
-    rec = Recognizer(args.backbone)
+    rec = Recognizer(args.backbone, finetuned=False if args.frozen else None)
+    print(f"model: {rec.kind}")
     for path in args.images:
         out = rec.predict(Image.open(path))
         print(f"\n{path}  (food probability {out['food_probability']:.2f})")
