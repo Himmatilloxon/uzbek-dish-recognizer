@@ -25,7 +25,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, f1_score
 
 from .common import BACKBONES, DEFAULT_BACKBONE, FEATURES_DIR, MODELS_DIR, REPORTS_DIR, load_backbone, load_dishes, \
-    text_prototypes
+    telegram_holdout, text_prototypes
 
 
 def load_split(backbone: str, name: str):
@@ -166,6 +166,7 @@ def main():
     tg_test = None
     if tg_path.exists():  # weakly-labelled Telegram photos: 80 % join training, 20 % held out
         xtg, ytg = load_split(args.backbone, "telegram")
+        tg_paths = np.load(tg_path)["paths"]
         # A new dish with only a handful of photos is swamped by the ~250-photo CAFD classes and ends
         # up worse than its text prototype, so it stays zero-shot until it has enough photos.
         counts = torch.bincount(ytg, minlength=len(dishes))
@@ -173,12 +174,11 @@ def main():
         skipped = sorted({dishes[i].id for i in ytg[~enough].tolist()})
         if skipped:
             print(f"telegram: fewer than {args.min_class_images} photos, kept zero-shot: {', '.join(skipped)}")
-        xtg, ytg = xtg[enough], ytg[enough]
-        perm = torch.randperm(len(ytg), generator=torch.Generator().manual_seed(0))
-        cut = int(0.8 * len(perm))
-        xtr, ytr = torch.cat([xtr, xtg[perm[:cut]]]), torch.cat([ytr, ytg[perm[:cut]]])
-        tg_test = (xtg[perm[cut:]], ytg[perm[cut:]])
-        print(f"telegram: +{cut} train, {len(perm) - cut} held out")
+        xtg, ytg, tg_paths = xtg[enough], ytg[enough], tg_paths[enough.numpy()]
+        held = telegram_holdout(tg_paths, ytg, xtg)  # whole posts and near-duplicate groups, never split
+        xtr, ytr = torch.cat([xtr, xtg[~held]]), torch.cat([ytr, ytg[~held]])
+        tg_test = (xtg[held], ytg[held])
+        print(f"telegram: +{int((~held).sum())} train, {int(held.sum())} held out (grouped by post and near-duplicates)")
 
     seen = ytr.unique()
     print(f"{len(ytr)} train / {len(yva)} val / {len(yte)} test, {len(seen)} trained classes, {len(dishes)} dishes")

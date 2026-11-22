@@ -85,3 +85,65 @@ def text_prototypes(model, tokenizer, dishes: list[Dish]) -> torch.Tensor:
 
 def list_images(folder: Path) -> list[Path]:
     return sorted(p for p in folder.rglob("*") if p.suffix.lower() in IMAGE_EXTS and not p.name.startswith("._"))
+
+
+def telegram_post(rel_path: str) -> str:
+    """'<dish>/<channel>_<post>_<n>.jpg' -> '<channel>_<post>': photos of one Telegram post."""
+    return Path(str(rel_path).replace("\\", "/")).stem.rsplit("_", 1)[0]
+
+
+def telegram_holdout(paths, y, x: torch.Tensor | None = None, held_fraction: float = 0.2,
+                     dup_threshold: float = 0.9, seed: int = 0) -> torch.Tensor:
+    """Boolean mask of the Telegram photos to hold out, split by group rather than by photo.
+
+    A group is every photo of one post plus, when embeddings `x` are given, every photo whose
+    cosine similarity to it exceeds `dup_threshold` (channels repost the same picture). A random
+    per-photo split puts copies of one plate on both sides and inflates the held-out score.
+    Per dish, whole groups are held out until about `held_fraction` of its photos are; the last
+    group of a dish always stays in training.
+    """
+    import random
+    from collections import Counter, defaultdict
+
+    n = len(paths)
+    parent = list(range(n))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def union(i, j):
+        parent[find(i)] = find(j)
+
+    first = {}
+    for i, p in enumerate(paths):
+        union(i, first.setdefault(telegram_post(p), i))
+    if x is not None:
+        x = torch.nn.functional.normalize(x.float(), dim=-1)
+        for s in range(0, n, 1024):
+            rows, cols = ((x[s:s + 1024] @ x.T) > dup_threshold).nonzero(as_tuple=True)
+            for i, j in zip((rows + s).tolist(), cols.tolist()):
+                union(i, j)
+
+    groups = defaultdict(list)
+    for i in range(n):
+        groups[find(i)].append(i)
+    by_dish = defaultdict(list)
+    for members in groups.values():
+        by_dish[Counter(int(y[i]) for i in members).most_common(1)[0][0]].append(members)
+
+    held = torch.zeros(n, dtype=torch.bool)
+    rng = random.Random(seed)
+    for dish in sorted(by_dish):
+        dish_groups = sorted(by_dish[dish])
+        rng.shuffle(dish_groups)
+        target = held_fraction * sum(len(g) for g in dish_groups)
+        taken = 0
+        for g in dish_groups[:-1]:
+            if taken >= target:
+                break
+            held[g] = True
+            taken += len(g)
+    return held

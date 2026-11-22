@@ -21,9 +21,9 @@ FOOD_PROMPTS = ["a photo of food", "a photo of a dish on a plate", "a photo of a
 
 
 class Recognizer:
-    def __init__(self, backbone: str = DEFAULT_BACKBONE):
+    def __init__(self, backbone: str = DEFAULT_BACKBONE, head_path: Path | None = None):
         self.model, self.preprocess, tokenizer = load_backbone(backbone)
-        ckpt = torch.load(MODELS_DIR / backbone / "head.pt", map_location="cpu")
+        ckpt = torch.load(head_path or MODELS_DIR / backbone / "head.pt", map_location="cpu")
         by_id = {d.id: d for d in load_dishes()}
         self.dishes: list[Dish] = [by_id[i] for i in ckpt["dish_ids"]]
         self.trained = set(ckpt["trained_ids"])

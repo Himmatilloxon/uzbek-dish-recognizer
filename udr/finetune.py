@@ -20,8 +20,8 @@ import torch.nn.functional as F
 from PIL import Image
 from torchvision import transforms as T
 
-from .common import BACKBONES, CAFD_DIR, DEFAULT_BACKBONE, MODELS_DIR, TELEGRAM_DIR, list_images, load_backbone, load_dishes, \
-    text_prototypes
+from .common import BACKBONES, CAFD_DIR, DEFAULT_BACKBONE, FEATURES_DIR, MODELS_DIR, TELEGRAM_DIR, list_images, load_backbone, load_dishes, \
+    telegram_holdout, text_prototypes
 
 
 class Folder(torch.utils.data.Dataset):
@@ -37,30 +37,43 @@ class Folder(torch.utils.data.Dataset):
         return self.transform(Image.open(path).convert("RGB")), y
 
 
-def telegram_split(ids, cafd_classes: set, min_class_images: int, seed: int = 0):
-    """data/telegram/labeled -> (train items, held-out items), 80/20 per dish.
+def telegram_split(ids, cafd_classes: set, min_class_images: int, backbone: str, seed: int = 0):
+    """data/telegram/labeled -> (train items, held-out items), about 80/20 per dish.
 
+    Uses the same grouped split as train.py (common.telegram_holdout), so whole posts and
+    near-duplicate photos stay on one side and the two hold-out numbers are comparable.
     A dish that CAFD does not cover is used only if it has at least `min_class_images` photos;
     with fewer it is swamped by the large classes, so it is left as a zero-shot dish.
     """
-    import random
+    import numpy as np
 
     root = TELEGRAM_DIR / "labeled"
-    train, held, skipped = [], [], []
+    items, skipped = [], []
     for cls_dir in sorted(p for p in root.iterdir() if p.is_dir() and p.name in ids):
         imgs = list_images(cls_dir)
         y = ids[cls_dir.name]
         if y not in cafd_classes and len(imgs) < min_class_images:
             skipped.append(cls_dir.name)
             continue
-        random.Random(seed).shuffle(imgs)
-        cut = int(0.8 * len(imgs))
-        train += [(p, y) for p in imgs[:cut]]
-        held += [(p, y) for p in imgs[cut:]]
+        items += [(p, y) for p in imgs]
     if skipped:
         print(f"telegram: fewer than {min_class_images} photos, kept zero-shot: {', '.join(skipped)}")
-    print(f"telegram: +{len(train)} train, {len(held)} held out")
-    return train, held
+
+    rel = [p.relative_to(root).as_posix() for p, _ in items]
+    x = None
+    cache = FEATURES_DIR / backbone / "telegram.npz"
+    if cache.exists():  # cached embeddings let the split also group near-duplicates, as train.py does
+        f = np.load(cache)
+        row = {str(q).replace("\\", "/"): i for i, q in enumerate(f["paths"])}
+        if all(r in row for r in rel):
+            x = torch.from_numpy(f["x"][[row[r] for r in rel]].astype(np.float32))
+    if x is None:
+        print("telegram: no up-to-date telegram.npz, grouping by post only (run `python -m udr.features --telegram`)")
+    held = telegram_holdout(rel, [y for _, y in items], x, seed=seed)
+    train = [it for it, h in zip(items, held.tolist()) if not h]
+    held_items = [it for it, h in zip(items, held.tolist()) if h]
+    print(f"telegram: +{len(train)} train, {len(held_items)} held out")
+    return train, held_items
 
 
 def evaluate(model, head, loader, device, seen):
@@ -83,7 +96,7 @@ def main():
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--lr", type=float, default=2e-5, help="learning rate of the last transformer block")
     ap.add_argument("--layer-decay", type=float, default=0.75)
-    ap.add_argument("--telegram", action="store_true", help="add data/telegram/labeled (80 %% train, 20 %% held out)")
+    ap.add_argument("--telegram", action="store_true", help="add data/telegram/labeled (about 80 %% train, 20 %% held out, grouped by post)")
     ap.add_argument("--min-class-images", type=int, default=50,
                     help="Telegram photos a dish without CAFD photos needs before it becomes a trained class")
     ap.add_argument("--workers", type=int, default=4)
@@ -118,7 +131,7 @@ def main():
     tg_dl = None
     if args.telegram:
         cafd_classes = {ids[p.name] for p in (CAFD_DIR / "train").iterdir() if p.name in ids}
-        tg_train, tg_held = telegram_split(ids, cafd_classes, args.min_class_images)
+        tg_train, tg_held = telegram_split(ids, cafd_classes, args.min_class_images, args.backbone)
         train_dl.dataset.items += tg_train[:limit]
         held = Folder(CAFD_DIR / "val", preprocess, ids, 0)
         held.items = tg_held[:limit]
