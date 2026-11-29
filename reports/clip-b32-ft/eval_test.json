@@ -1,0 +1,462 @@
+{
+ "n": 2698,
+ "top1": 92.1,
+ "top5": 98.9,
+ "zs_top1": 82.5,
+ "per_dish": {
+  "achichuk": {
+   "n": 41,
+   "top1": 40,
+   "top5": 41,
+   "zs_top1": 41,
+   "wrong_as": {
+    "salat": 1
+   }
+  },
+  "airan-katyk": {
+   "n": 46,
+   "top1": 45,
+   "top5": 46,
+   "zs_top1": 38,
+   "wrong_as": {
+    "kymyz-kymyran": 1
+   }
+  },
+  "asip": {
+   "n": 37,
+   "top1": 25,
+   "top5": 35,
+   "zs_top1": 17,
+   "wrong_as": {
+    "kazy-karta": 3,
+    "shashlyk-minced-meat": 2,
+    "doner-lavash": 1,
+    "sumalak": 3,
+    "dolma": 1,
+    "orama": 1,
+    "taba-nan": 1
+   }
+  },
+  "bauyrsak": {
+   "n": 62,
+   "top1": 60,
+   "top5": 61,
+   "zs_top1": 55,
+   "wrong_as": {
+    "taba-nan": 2
+   }
+  },
+  "beshbarmak-w-kazy": {
+   "n": 44,
+   "top1": 37,
+   "top5": 44,
+   "zs_top1": 33,
+   "wrong_as": {
+    "beshbarmak-wo-kazy": 5,
+    "taba-nan": 1,
+    "kazy-karta": 1
+   }
+  },
+  "beshbarmak-wo-kazy": {
+   "n": 61,
+   "top1": 51,
+   "top5": 61,
+   "zs_top1": 38,
+   "wrong_as": {
+    "beshbarmak-w-kazy": 7,
+    "dimlama": 1,
+    "tovuq": 1,
+    "kuyrdak": 1
+   }
+  },
+  "chak-chak": {
+   "n": 93,
+   "top1": 90,
+   "top5": 93,
+   "zs_top1": 82,
+   "wrong_as": {
+    "hvorost": 2,
+    "lagman-fried": 1
+   }
+  },
+  "cheburek": {
+   "n": 94,
+   "top1": 86,
+   "top5": 93,
+   "zs_top1": 62,
+   "wrong_as": {
+    "shelpek": 5,
+    "blinchik": 1,
+    "samsa": 2
+   }
+  },
+  "doner-lavash": {
+   "n": 20,
+   "top1": 19,
+   "top5": 20,
+   "zs_top1": 14,
+   "wrong_as": {
+    "doner-nan": 1
+   }
+  },
+  "doner-nan": {
+   "n": 22,
+   "top1": 19,
+   "top5": 22,
+   "zs_top1": 12,
+   "wrong_as": {
+    "doner-lavash": 3
+   }
+  },
+  "hvorost": {
+   "n": 141,
+   "top1": 132,
+   "top5": 138,
+   "zs_top1": 113,
+   "wrong_as": {
+    "tushpara-fried": 1,
+    "chak-chak": 3,
+    "cheburek": 1,
+    "taba-nan": 1,
+    "bauyrsak": 1,
+    "shashlyk-minced-meat": 1,
+    "orama": 1
+   }
+  },
+  "irimshik": {
+   "n": 175,
+   "top1": 156,
+   "top5": 172,
+   "zs_top1": 116,
+   "wrong_as": {
+    "talkan-zhent": 10,
+    "kazy-karta": 1,
+    "bauyrsak": 1,
+    "chak-chak": 1,
+    "sumalak": 6
+   }
+  },
+  "kattama-nan": {
+   "n": 66,
+   "top1": 63,
+   "top5": 66,
+   "zs_top1": 55,
+   "wrong_as": {
+    "shelpek": 2,
+    "taba-nan": 1
+   }
+  },
+  "kazy-karta": {
+   "n": 46,
+   "top1": 41,
+   "top5": 45,
+   "zs_top1": 38,
+   "wrong_as": {
+    "naryn": 2,
+    "taba-nan": 1,
+    "sumalak": 1,
+    "bauyrsak": 1
+   }
+  },
+  "kurt": {
+   "n": 61,
+   "top1": 60,
+   "top5": 61,
+   "zs_top1": 60,
+   "wrong_as": {
+    "orama": 1
+   }
+  },
+  "kuyrdak": {
+   "n": 58,
+   "top1": 54,
+   "top5": 58,
+   "zs_top1": 55,
+   "wrong_as": {
+    "shashlyk-kuskovoi": 1,
+    "lagman-w-soup": 1,
+    "beshbarmak-wo-kazy": 2
+   }
+  },
+  "kymyz-kymyran": {
+   "n": 49,
+   "top1": 44,
+   "top5": 49,
+   "zs_top1": 37,
+   "wrong_as": {
+    "airan-katyk": 3,
+    "taba-nan": 1,
+    "sumalak": 1
+   }
+  },
+  "lagman-fried": {
+   "n": 38,
+   "top1": 35,
+   "top5": 37,
+   "zs_top1": 32,
+   "wrong_as": {
+    "kuyrdak": 1,
+    "lagman-wo-soup": 2
+   }
+  },
+  "lagman-w-soup": {
+   "n": 75,
+   "top1": 68,
+   "top5": 74,
+   "zs_top1": 40,
+   "wrong_as": {
+    "lagman-wo-soup": 4,
+    "lagman-fried": 1,
+    "makaron": 1,
+    "shorpa": 1
+   }
+  },
+  "lagman-wo-soup": {
+   "n": 22,
+   "top1": 16,
+   "top5": 22,
+   "zs_top1": 5,
+   "wrong_as": {
+    "lagman-w-soup": 3,
+    "lagman-fried": 2,
+    "makaron": 1
+   }
+  },
+  "manty": {
+   "n": 63,
+   "top1": 61,
+   "top5": 63,
+   "zs_top1": 62,
+   "wrong_as": {
+    "tushpara-wo-soup": 1,
+    "kurt": 1
+   }
+  },
+  "naryn": {
+   "n": 84,
+   "top1": 80,
+   "top5": 83,
+   "zs_top1": 80,
+   "wrong_as": {
+    "makaron": 1,
+    "kazy-karta": 2,
+    "beshbarmak-w-kazy": 1
+   }
+  },
+  "nauryz-kozhe": {
+   "n": 52,
+   "top1": 50,
+   "top5": 52,
+   "zs_top1": 44,
+   "wrong_as": {
+    "shorpa": 1,
+    "soup-plain": 1
+   }
+  },
+  "orama": {
+   "n": 38,
+   "top1": 34,
+   "top5": 37,
+   "zs_top1": 31,
+   "wrong_as": {
+    "taba-nan": 1,
+    "manty": 2,
+    "asip": 1
+   }
+  },
+  "plov": {
+   "n": 101,
+   "top1": 99,
+   "top5": 101,
+   "zs_top1": 96,
+   "wrong_as": {
+    "chak-chak": 1,
+    "achichuk": 1
+   }
+  },
+  "samsa": {
+   "n": 106,
+   "top1": 103,
+   "top5": 106,
+   "zs_top1": 93,
+   "wrong_as": {
+    "cheburek": 2,
+    "taba-nan": 1
+   }
+  },
+  "shashlyk-chicken": {
+   "n": 62,
+   "top1": 50,
+   "top5": 61,
+   "zs_top1": 40,
+   "wrong_as": {
+    "shashlyk-kuskovoi": 9,
+    "tovuq": 1,
+    "shashlyk-kuskovoi-v": 1,
+    "kazy-karta": 1
+   }
+  },
+  "shashlyk-chicken-v": {
+   "n": 33,
+   "top1": 25,
+   "top5": 32,
+   "zs_top1": 24,
+   "wrong_as": {
+    "shashlyk-kuskovoi-v": 3,
+    "shashlyk-chicken": 5
+   }
+  },
+  "shashlyk-kuskovoi": {
+   "n": 71,
+   "top1": 58,
+   "top5": 69,
+   "zs_top1": 56,
+   "wrong_as": {
+    "shashlyk-chicken": 8,
+    "shashlyk-kuskovoi-v": 2,
+    "shashlyk-minced-meat": 2,
+    "shashlyk-chicken-v": 1
+   }
+  },
+  "shashlyk-kuskovoi-v": {
+   "n": 29,
+   "top1": 25,
+   "top5": 28,
+   "zs_top1": 22,
+   "wrong_as": {
+    "shashlyk-chicken-v": 1,
+    "bauyrsak": 1,
+    "shashlyk-chicken": 2
+   }
+  },
+  "shashlyk-minced-meat": {
+   "n": 42,
+   "top1": 30,
+   "top5": 37,
+   "zs_top1": 24,
+   "wrong_as": {
+    "shashlyk-kuskovoi-v": 2,
+    "shashlyk-kuskovoi": 6,
+    "shashlyk-chicken-v": 1,
+    "shashlyk-chicken": 2,
+    "kazy-karta": 1
+   }
+  },
+  "sheep-head": {
+   "n": 16,
+   "top1": 16,
+   "top5": 16,
+   "zs_top1": 16,
+   "wrong_as": {}
+  },
+  "shelpek": {
+   "n": 64,
+   "top1": 58,
+   "top5": 64,
+   "zs_top1": 54,
+   "wrong_as": {
+    "cheburek": 4,
+    "orama": 1,
+    "taba-nan": 1
+   }
+  },
+  "shorpa": {
+   "n": 80,
+   "top1": 70,
+   "top5": 79,
+   "zs_top1": 70,
+   "wrong_as": {
+    "lagman-w-soup": 2,
+    "soup-plain": 2,
+    "tushpara-w-soup": 1,
+    "kuyrdak": 2,
+    "plov": 1,
+    "taba-nan": 1,
+    "doner-nan": 1
+   }
+  },
+  "soup-plain": {
+   "n": 71,
+   "top1": 69,
+   "top5": 71,
+   "zs_top1": 71,
+   "wrong_as": {
+    "choy": 1,
+    "shorpa": 1
+   }
+  },
+  "sushki": {
+   "n": 43,
+   "top1": 42,
+   "top5": 43,
+   "zs_top1": 43,
+   "wrong_as": {
+    "chak-chak": 1
+   }
+  },
+  "suzbe": {
+   "n": 62,
+   "top1": 61,
+   "top5": 61,
+   "zs_top1": 60,
+   "wrong_as": {
+    "taba-nan": 1
+   }
+  },
+  "taba-nan": {
+   "n": 136,
+   "top1": 130,
+   "top5": 135,
+   "zs_top1": 126,
+   "wrong_as": {
+    "samsa": 2,
+    "kattama-nan": 1,
+    "shelpek": 1,
+    "sumalak": 1,
+    "burger": 1
+   }
+  },
+  "talkan-zhent": {
+   "n": 90,
+   "top1": 86,
+   "top5": 90,
+   "zs_top1": 81,
+   "wrong_as": {
+    "irimshik": 2,
+    "tort": 1,
+    "sumalak": 1
+   }
+  },
+  "tushpara-fried": {
+   "n": 46,
+   "top1": 40,
+   "top5": 45,
+   "zs_top1": 38,
+   "wrong_as": {
+    "kartoshka-fri": 1,
+    "kuyrdak": 1,
+    "tushpara-w-soup": 1,
+    "tushpara-wo-soup": 1,
+    "bauyrsak": 2
+   }
+  },
+  "tushpara-w-soup": {
+   "n": 67,
+   "top1": 66,
+   "top5": 67,
+   "zs_top1": 65,
+   "wrong_as": {
+    "tushpara-wo-soup": 1
+   }
+  },
+  "tushpara-wo-soup": {
+   "n": 91,
+   "top1": 90,
+   "top5": 91,
+   "zs_top1": 88,
+   "wrong_as": {
+    "tushpara-fried": 1
+   }
+  }
+ }
+}

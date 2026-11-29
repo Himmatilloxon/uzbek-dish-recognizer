@@ -22,10 +22,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("root", type=Path)
     ap.add_argument("--backbone", default=DEFAULT_BACKBONE)
+    ap.add_argument("--frozen", action="store_true", help="use the frozen-backbone head even if a fine-tuned model exists")
     args = ap.parse_args()
 
     torch.set_grad_enabled(False)
-    rec = Recognizer(args.backbone)
+    rec = Recognizer(args.backbone, finetuned=False if args.frozen else None)
     ids = [d.id for d in rec.dishes]
     stats = defaultdict(lambda: {"n": 0, "top1": 0, "top5": 0, "zs_top1": 0, "wrong_as": defaultdict(int)})
     for cls_dir in sorted(p for p in args.root.iterdir() if p.is_dir() and p.name in ids):
@@ -51,7 +52,7 @@ def main():
     summary = {k: round(100 * sum(s[k] for s in stats.values()) / n, 1) for k in ("top1", "top5", "zs_top1")}
     print(f"\n{n} images, {len(stats)} dishes: head top-1 {summary['top1']}%, top-5 {summary['top5']}%, "
           f"pure zero-shot top-1 {summary['zs_top1']}%")
-    out = REPORTS_DIR / args.backbone / f"eval_{args.root.name}.json"
+    out = REPORTS_DIR / (args.backbone + ("-ft" if rec.kind == "finetuned" else "")) / f"eval_{args.root.name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"n": n, **summary, "per_dish": {
         k: {**{m: v[m] for m in ("n", "top1", "top5", "zs_top1")}, "wrong_as": dict(v["wrong_as"])} for k, v in stats.items()

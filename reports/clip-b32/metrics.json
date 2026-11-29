@@ -1,102 +1,102 @@
 {
  "backbone": "clip-b32",
- "n_train": 12585,
+ "n_train": 11783,
  "n_val": 2735,
  "n_test": 2698,
- "trained_classes": 46,
+ "trained_classes": 52,
  "total_dishes": 73,
  "chosen": {
-  "knn_k": 20,
+  "knn_k": 5,
   "logreg_C": 10,
-  "text_init_reg": 0.0,
+  "text_init_reg": 0.3,
   "seen_offset_gamma": 2.0
  },
  "gamma_selection_on_hidden_classes": [
   {
    "gamma": 0.0,
-   "seen": 90.2,
-   "hidden": 5.3,
-   "hmean": 10.0
+   "seen": 89.7,
+   "hidden": 8.9,
+   "hmean": 16.1
   },
   {
    "gamma": 0.5,
-   "seen": 90.2,
-   "hidden": 8.6,
-   "hmean": 15.7
+   "seen": 89.6,
+   "hidden": 10.9,
+   "hmean": 19.5
   },
   {
    "gamma": 1.0,
-   "seen": 90.1,
-   "hidden": 12.0,
-   "hmean": 21.1
+   "seen": 89.5,
+   "hidden": 15.0,
+   "hmean": 25.6
   },
   {
    "gamma": 1.5,
-   "seen": 89.8,
-   "hidden": 17.7,
-   "hmean": 29.6
+   "seen": 89.3,
+   "hidden": 20.5,
+   "hmean": 33.3
   },
   {
    "gamma": 2.0,
-   "seen": 89.2,
-   "hidden": 23.7,
-   "hmean": 37.5
+   "seen": 88.5,
+   "hidden": 29.4,
+   "hmean": 44.1
   },
   {
    "gamma": 2.5,
-   "seen": 87.8,
-   "hidden": 31.6,
-   "hmean": 46.5
+   "seen": 87.2,
+   "hidden": 40.1,
+   "hmean": 54.9
   },
   {
    "gamma": 3.0,
-   "seen": 85.5,
-   "hidden": 38.7,
-   "hmean": 53.3
+   "seen": 84.8,
+   "hidden": 51.7,
+   "hmean": 64.3
   },
   {
    "gamma": 3.5,
-   "seen": 81.6,
-   "hidden": 44.7,
-   "hmean": 57.8
+   "seen": 80.6,
+   "hidden": 62.0,
+   "hmean": 70.1
   },
   {
    "gamma": 4.0,
-   "seen": 75.3,
-   "hidden": 50.3,
-   "hmean": 60.3
+   "seen": 74.0,
+   "hidden": 68.3,
+   "hmean": 71.0
   },
   {
    "gamma": 4.5,
-   "seen": 67.2,
-   "hidden": 57.0,
-   "hmean": 61.6
+   "seen": 65.3,
+   "hidden": 72.7,
+   "hmean": 68.8
   },
   {
    "gamma": 5.0,
-   "seen": 55.4,
-   "hidden": 61.5,
-   "hmean": 58.3
+   "seen": 54.1,
+   "hidden": 74.6,
+   "hmean": 62.7
   },
   {
    "gamma": 5.5,
-   "seen": 41.8,
-   "hidden": 64.2,
-   "hmean": 50.7
+   "seen": 41.4,
+   "hidden": 75.5,
+   "hmean": 53.5
   },
   {
    "gamma": 6.0,
-   "seen": 30.0,
-   "hidden": 65.9,
-   "hmean": 41.3
+   "seen": 30.5,
+   "hidden": 76.4,
+   "hmean": 43.6
   }
  ],
  "test": {
   "zero-shot": {
    "closed": {
-    "top1": 50.41,
-    "top5": 89.73,
-    "macro_f1": 51.16
+    "top1": 48.96,
+    "top5": 88.32,
+    "macro_f1": 51.03
    },
    "open": {
     "top1": 47.37,
@@ -106,82 +106,83 @@
   },
   "knn": {
    "closed": {
-    "top1": 85.36,
-    "top5": 98.44,
-    "macro_f1": 82.77
+    "top1": 84.58,
+    "top5": 95.4,
+    "macro_f1": 82.62
    },
    "open": {
-    "top1": 85.36,
-    "top5": 98.44,
-    "macro_f1": 82.77
+    "top1": 84.58,
+    "top5": 95.4,
+    "macro_f1": 82.62
    }
   },
   "logreg": {
    "closed": {
-    "top1": 88.66,
+    "top1": 88.88,
     "top5": 99.18,
-    "macro_f1": 87.24
+    "macro_f1": 87.45
    },
    "open": null
   },
   "text-init": {
    "closed": {
-    "top1": 88.84,
+    "top1": 88.47,
     "top5": 99.15,
-    "macro_f1": 87.25
+    "macro_f1": 86.86
    },
    "open": {
-    "top1": 88.84,
-    "top5": 99.04,
-    "macro_f1": 87.27
+    "top1": 88.44,
+    "top5": 99.07,
+    "macro_f1": 86.83
    }
   },
   "calibrated": {
    "closed": {
-    "top1": 88.84,
+    "top1": 88.47,
     "top5": 99.15,
-    "macro_f1": 87.25
+    "macro_f1": 86.86
    },
    "open": {
-    "top1": 88.03,
-    "top5": 98.33,
-    "macro_f1": 87.44
+    "top1": 87.36,
+    "top5": 98.44,
+    "macro_f1": 86.79
    }
   }
  },
- "test_predictions_into_zero_shot_only_classes": 53,
+ "test_predictions_into_zero_shot_only_classes": 64,
  "zero_shot_classes_receiving_them": {
-  "blinchik": 18,
+  "blinchik": 19,
   "tort": 11,
-  "perashki": 10,
-  "tandir-kabob": 3,
+  "perashki": 9,
+  "qozon-kabob": 5,
+  "dolma": 3,
   "tuxum-barak": 3,
-  "qovurma-baliq": 2,
-  "moshxorda": 1,
-  "dolma": 1,
+  "qovurma-baliq": 3,
+  "kartoshka-pyure": 3,
+  "pizza": 3,
+  "tovuq": 2,
   "sumalak": 1,
-  "halim": 1,
-  "kartoshka-pyure": 1,
-  "pizza": 1
+  "makaron": 1,
+  "kartoshka-fri": 1
  },
  "top_confusions": [
   {
-   "true": "shashlyk-kuskovoi",
-   "pred": "shashlyk-chicken",
-   "count": 15,
-   "share_of_true": 0.211
-  },
-  {
    "true": "irimshik",
    "pred": "talkan-zhent",
-   "count": 11,
-   "share_of_true": 0.063
+   "count": 13,
+   "share_of_true": 0.074
+  },
+  {
+   "true": "shashlyk-kuskovoi",
+   "pred": "shashlyk-chicken",
+   "count": 13,
+   "share_of_true": 0.183
   },
   {
    "true": "shashlyk-chicken",
    "pred": "shashlyk-kuskovoi",
-   "count": 11,
-   "share_of_true": 0.177
+   "count": 12,
+   "share_of_true": 0.194
   },
   {
    "true": "beshbarmak-wo-kazy",
@@ -192,32 +193,26 @@
   {
    "true": "shashlyk-minced-meat",
    "pred": "shashlyk-kuskovoi",
-   "count": 8,
-   "share_of_true": 0.19
-  },
-  {
-   "true": "shashlyk-minced-meat",
-   "pred": "shashlyk-chicken",
-   "count": 7,
-   "share_of_true": 0.167
+   "count": 9,
+   "share_of_true": 0.214
   },
   {
    "true": "talkan-zhent",
    "pred": "irimshik",
-   "count": 7,
-   "share_of_true": 0.078
+   "count": 8,
+   "share_of_true": 0.089
   },
   {
    "true": "beshbarmak-w-kazy",
    "pred": "beshbarmak-wo-kazy",
-   "count": 7,
-   "share_of_true": 0.159
+   "count": 8,
+   "share_of_true": 0.182
   },
   {
-   "true": "shashlyk-kuskovoi-v",
-   "pred": "shashlyk-chicken",
+   "true": "suzbe",
+   "pred": "kurt",
    "count": 7,
-   "share_of_true": 0.241
+   "share_of_true": 0.113
   },
   {
    "true": "shashlyk-chicken-v",
@@ -226,28 +221,34 @@
    "share_of_true": 0.212
   },
   {
-   "true": "shashlyk-kuskovoi",
-   "pred": "shashlyk-minced-meat",
-   "count": 5,
-   "share_of_true": 0.07
+   "true": "shashlyk-minced-meat",
+   "pred": "shashlyk-chicken",
+   "count": 7,
+   "share_of_true": 0.167
+  },
+  {
+   "true": "shashlyk-kuskovoi-v",
+   "pred": "shashlyk-chicken",
+   "count": 6,
+   "share_of_true": 0.207
   },
   {
    "true": "tushpara-wo-soup",
    "pred": "manty",
-   "count": 5,
-   "share_of_true": 0.055
-  },
-  {
-   "true": "suzbe",
-   "pred": "kurt",
-   "count": 5,
-   "share_of_true": 0.081
+   "count": 6,
+   "share_of_true": 0.066
   },
   {
    "true": "hvorost",
    "pred": "chak-chak",
+   "count": 6,
+   "share_of_true": 0.043
+  },
+  {
+   "true": "shashlyk-kuskovoi",
+   "pred": "shashlyk-minced-meat",
    "count": 5,
-   "share_of_true": 0.035
+   "share_of_true": 0.07
   },
   {
    "true": "asip",
@@ -258,52 +259,52 @@
  ],
  "per_class_accuracy": {
   "plov": 97.0,
-  "samsa": 91.5,
-  "manty": 93.7,
+  "samsa": 90.6,
+  "manty": 95.2,
   "lagman-w-soup": 88.0,
-  "lagman-wo-soup": 72.7,
-  "lagman-fried": 89.5,
-  "shashlyk-kuskovoi": 64.8,
-  "shashlyk-kuskovoi-v": 65.5,
-  "shashlyk-minced-meat": 54.8,
-  "shashlyk-chicken": 77.4,
-  "shashlyk-chicken-v": 69.7,
+  "lagman-wo-soup": 63.6,
+  "lagman-fried": 92.1,
+  "shashlyk-kuskovoi": 70.4,
+  "shashlyk-kuskovoi-v": 58.6,
+  "shashlyk-minced-meat": 47.6,
+  "shashlyk-chicken": 71.0,
+  "shashlyk-chicken-v": 72.7,
   "shorpa": 92.5,
-  "soup-plain": 95.8,
-  "tushpara-w-soup": 94.0,
-  "tushpara-wo-soup": 90.1,
-  "tushpara-fried": 82.6,
+  "soup-plain": 97.2,
+  "tushpara-w-soup": 97.0,
+  "tushpara-wo-soup": 89.0,
+  "tushpara-fried": 84.8,
   "naryn": 96.4,
-  "kazy-karta": 80.4,
-  "asip": 56.8,
-  "kuyrdak": 94.8,
+  "kazy-karta": 82.6,
+  "asip": 54.1,
+  "kuyrdak": 93.1,
   "orama": 84.2,
   "achichuk": 100.0,
   "cheburek": 91.5,
   "doner-lavash": 90.0,
-  "doner-nan": 86.4,
-  "taba-nan": 92.6,
-  "kattama-nan": 90.9,
+  "doner-nan": 81.8,
+  "taba-nan": 94.1,
+  "kattama-nan": 87.9,
   "shelpek": 93.8,
-  "bauyrsak": 90.3,
-  "chak-chak": 94.6,
-  "hvorost": 83.7,
+  "bauyrsak": 88.7,
+  "chak-chak": 95.7,
+  "hvorost": 81.6,
   "sushki": 93.0,
   "airan-katyk": 95.7,
-  "kymyz-kymyran": 91.8,
-  "kurt": 93.4,
-  "suzbe": 88.7,
-  "irimshik": 91.4,
-  "talkan-zhent": 80.0,
-  "beshbarmak-w-kazy": 81.8,
-  "beshbarmak-wo-kazy": 80.3,
-  "nauryz-kozhe": 96.2,
+  "kymyz-kymyran": 89.8,
+  "kurt": 91.8,
+  "suzbe": 85.5,
+  "irimshik": 89.7,
+  "talkan-zhent": 78.9,
+  "beshbarmak-w-kazy": 79.5,
+  "beshbarmak-wo-kazy": 78.7,
+  "nauryz-kozhe": 94.2,
   "sheep-head": 93.8
  },
  "telegram_holdout": {
-  "n": 404,
-  "top1": 61.88,
-  "top5": 93.32,
-  "macro_f1": 53.51
+  "n": 152,
+  "top1": 61.18,
+  "top5": 89.47,
+  "macro_f1": 51.89
  }
 }

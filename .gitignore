@@ -6,3 +6,5 @@ models/
 *.session-journal
 *.zip
 .claude/
+# contact sheets of private Telegram photos
+reports/telegram_audit/
