@@ -147,3 +147,52 @@ def telegram_holdout(paths, y, x: torch.Tensor | None = None, held_fraction: flo
             held[g] = True
             taken += len(g)
     return held
+
+
+TELEGRAM_HOLDOUT = TELEGRAM_DIR / "holdout.csv"
+TELEGRAM_TRAIN_CHECKED = TELEGRAM_DIR / "train_checked.csv"
+
+
+def telegram_train_labels(paths, y, ids: dict) -> torch.Tensor:
+    """Training labels for Telegram photos after the hand check in data/telegram/train_checked.csv
+    (`udr.telegram_review --set train`): a checked dish id replaces the automatic label, 'drop'
+    gives -1 (left out of training); unchecked rows keep the automatic label."""
+    import csv
+
+    y = torch.as_tensor(y).clone()
+    if not TELEGRAM_TRAIN_CHECKED.exists():
+        return y
+    with TELEGRAM_TRAIN_CHECKED.open(encoding="utf-8") as f:
+        rows = {r["file"]: r["checked"] for r in csv.DictReader(f) if r["checked"]}
+    for i, p in enumerate(str(p).replace("\\", "/") for p in paths):
+        if p in rows:
+            y[i] = ids[rows[p]] if rows[p] in ids else -1
+    return y
+
+
+def telegram_split(paths, y, ids: dict, x: torch.Tensor | None = None):
+    """Telegram photos -> (held-out mask, test labels).
+
+    With data/telegram/holdout.csv (written by `udr.telegram_review split`) the held-out photos are
+    exactly the ones listed there, so every model is tested on the same photos. Once some rows have
+    a hand-checked label, only checked rows are scored, with the checked label; rows marked 'drop'
+    and unchecked rows get -1 (not scored). Held-out photos never go into training either way.
+    Without the file the split is computed with telegram_holdout() and the automatic labels.
+    """
+    import csv
+
+    paths = [str(p).replace("\\", "/") for p in paths]
+    y = torch.as_tensor(y)
+    if not TELEGRAM_HOLDOUT.exists():
+        held = telegram_holdout(paths, y, x)
+        return held, y.clone()
+    with TELEGRAM_HOLDOUT.open(encoding="utf-8") as f:
+        rows = {r["file"]: r["checked"] for r in csv.DictReader(f)}
+    held = torch.tensor([p in rows for p in paths])
+    any_checked = any(rows.values())
+    test_y = y.clone()
+    for i, p in enumerate(paths):
+        if p in rows and any_checked:
+            c = rows[p]
+            test_y[i] = ids[c] if c in ids else -1
+    return held, test_y

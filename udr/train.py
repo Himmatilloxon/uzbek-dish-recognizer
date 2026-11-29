@@ -25,7 +25,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, f1_score
 
 from .common import BACKBONES, DEFAULT_BACKBONE, FEATURES_DIR, MODELS_DIR, REPORTS_DIR, load_backbone, load_dishes, \
-    telegram_holdout, text_prototypes
+    telegram_split, telegram_train_labels, text_prototypes
 
 
 def load_split(backbone: str, name: str):
@@ -154,7 +154,7 @@ def main():
     ap.add_argument("--max-seen-drop", type=float, default=1.5,
                     help="accuracy points the trained dishes may lose so that zero-shot dishes stay reachable")
     ap.add_argument("--min-class-images", type=int, default=50,
-                    help="Telegram photos a dish without CAFD photos needs before it becomes a trained class")
+                    help="Telegram + extra photos a dish without CAFD photos needs before it becomes a trained class")
     args = ap.parse_args()
 
     dishes = load_dishes()
@@ -162,23 +162,36 @@ def main():
     xva, yva = load_split(args.backbone, "val")
     xte, yte = load_split(args.backbone, "test")
 
+    id_index = {d.id: i for i, d in enumerate(dishes)}
+    extra_x, extra_y = [], []  # photos beyond CAFD; filtered per dish below
     tg_path = FEATURES_DIR / args.backbone / "telegram.npz"
     tg_test = None
-    if tg_path.exists():  # weakly-labelled Telegram photos: 80 % join training, 20 % held out
+    if tg_path.exists():  # Telegram photos: the fixed hold-out is test only, the rest joins training
         xtg, ytg = load_split(args.backbone, "telegram")
         tg_paths = np.load(tg_path)["paths"]
+        # holdout.csv if present (fixed, hand-checked labels), else grouped by post and near-duplicates
+        held, test_y = telegram_split(tg_paths, ytg, id_index, xtg)
+        train_y = telegram_train_labels(tg_paths, ytg, id_index)  # hand-checked training labels
+        use = ~held & (train_y >= 0)
+        scored = held & (test_y >= 0)
+        tg_test = (xtg[scored], test_y[scored])
+        extra_x.append(xtg[use]); extra_y.append(train_y[use])
+        print(f"telegram: {int(use.sum())} for training ({int((~held & (train_y < 0)).sum())} dropped by the hand check), "
+              f"{int(held.sum())} held out, {int(scored.sum())} scored")
+    if (FEATURES_DIR / args.backbone / "extra.npz").exists():  # data/extra: open datasets, web, video frames
+        xex, yex = load_split(args.backbone, "extra")
+        extra_x.append(xex); extra_y.append(yex)
+        print(f"extra: {len(yex)} photos of {len(yex.unique())} dishes")
+    if extra_x:
+        xadd, yadd = torch.cat(extra_x), torch.cat(extra_y)
         # A new dish with only a handful of photos is swamped by the ~250-photo CAFD classes and ends
         # up worse than its text prototype, so it stays zero-shot until it has enough photos.
-        counts = torch.bincount(ytg, minlength=len(dishes))
-        enough = torch.isin(ytg, ytr.unique()) | (counts[ytg] >= args.min_class_images)
-        skipped = sorted({dishes[i].id for i in ytg[~enough].tolist()})
+        counts = torch.bincount(yadd, minlength=len(dishes))
+        enough = torch.isin(yadd, ytr.unique()) | (counts[yadd] >= args.min_class_images)
+        skipped = sorted({dishes[i].id for i in yadd[~enough].tolist()})
         if skipped:
-            print(f"telegram: fewer than {args.min_class_images} photos, kept zero-shot: {', '.join(skipped)}")
-        xtg, ytg, tg_paths = xtg[enough], ytg[enough], tg_paths[enough.numpy()]
-        held = telegram_holdout(tg_paths, ytg, xtg)  # whole posts and near-duplicate groups, never split
-        xtr, ytr = torch.cat([xtr, xtg[~held]]), torch.cat([ytr, ytg[~held]])
-        tg_test = (xtg[held], ytg[held])
-        print(f"telegram: +{int((~held).sum())} train, {int(held.sum())} held out (grouped by post and near-duplicates)")
+            print(f"fewer than {args.min_class_images} photos, kept zero-shot: {', '.join(skipped)}")
+        xtr, ytr = torch.cat([xtr, xadd[enough]]), torch.cat([ytr, yadd[enough]])
 
     seen = ytr.unique()
     print(f"{len(ytr)} train / {len(yva)} val / {len(yte)} test, {len(seen)} trained classes, {len(dishes)} dishes")

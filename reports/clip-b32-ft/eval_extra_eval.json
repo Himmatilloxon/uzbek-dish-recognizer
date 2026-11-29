@@ -1,15 +1,17 @@
 {
  "n": 97,
- "top1": 75.3,
+ "top1": 79.4,
  "top5": 95.9,
- "zs_top1": 78.4,
+ "zs_top1": 86.6,
  "per_dish": {
   "blinchik": {
    "n": 4,
-   "top1": 4,
+   "top1": 3,
    "top5": 4,
    "zs_top1": 4,
-   "wrong_as": {}
+   "wrong_as": {
+    "tort": 1
+   }
   },
   "borsh": {
    "n": 8,
@@ -28,29 +30,29 @@
   "dimlama": {
    "n": 5,
    "top1": 1,
-   "top5": 5,
+   "top5": 4,
    "zs_top1": 3,
    "wrong_as": {
-    "kuyrdak": 4
+    "kuyrdak": 3,
+    "beshbarmak-wo-kazy": 1
    }
   },
   "dolma": {
    "n": 9,
    "top1": 7,
    "top5": 7,
-   "zs_top1": 7,
+   "zs_top1": 8,
    "wrong_as": {
-    "kuyrdak": 2
+    "kuyrdak": 1,
+    "beshbarmak-w-kazy": 1
    }
   },
   "grechka": {
    "n": 3,
-   "top1": 2,
+   "top1": 3,
    "top5": 3,
    "zs_top1": 3,
-   "wrong_as": {
-    "talkan-zhent": 1
-   }
+   "wrong_as": {}
   },
   "hot-dog": {
    "n": 6,
@@ -59,7 +61,7 @@
    "zs_top1": 5,
    "wrong_as": {
     "doner-nan": 1,
-    "tushpara-fried": 1
+    "burger": 1
    }
   },
   "kartoshka-fri": {
@@ -78,12 +80,10 @@
   },
   "mastava": {
    "n": 1,
-   "top1": 0,
+   "top1": 1,
    "top5": 1,
-   "zs_top1": 0,
-   "wrong_as": {
-    "borsh": 1
-   }
+   "zs_top1": 1,
+   "wrong_as": {}
   },
   "olivye": {
    "n": 7,
@@ -98,19 +98,19 @@
    "n": 7,
    "top1": 6,
    "top5": 7,
-   "zs_top1": 6,
+   "zs_top1": 7,
    "wrong_as": {
     "plov": 1
    }
   },
   "qovurma-baliq": {
    "n": 4,
-   "top1": 1,
-   "top5": 3,
+   "top1": 2,
+   "top5": 4,
    "zs_top1": 1,
    "wrong_as": {
-    "shashlyk-kuskovoi": 2,
-    "tovuq": 1
+    "tandir-kabob": 1,
+    "shashlyk-kuskovoi": 1
    }
   },
   "qozon-kabob": {
@@ -126,27 +126,27 @@
    "n": 1,
    "top1": 0,
    "top5": 1,
-   "zs_top1": 0,
+   "zs_top1": 1,
    "wrong_as": {
     "makaron": 1
    }
   },
   "sumalak": {
    "n": 6,
-   "top1": 2,
+   "top1": 5,
    "top5": 6,
-   "zs_top1": 2,
+   "zs_top1": 5,
    "wrong_as": {
-    "soup-plain": 3,
-    "kymyz-kymyran": 1
+    "soup-plain": 1
    }
   },
   "tandir-kabob": {
    "n": 2,
-   "top1": 1,
+   "top1": 0,
    "top5": 2,
-   "zs_top1": 0,
+   "zs_top1": 1,
    "wrong_as": {
+    "beshbarmak-wo-kazy": 1,
     "kuyrdak": 1
    }
   },

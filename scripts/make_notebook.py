@@ -104,6 +104,12 @@ code("""
 if USE_EXTRA:
     folders = "--folders /kaggle/input" if KAGGLE else ""
     !python -m udr.extra_data {folders}
+# hand-checked photos collected locally (web, video frames, poster crops): extra_local.zip holds <dish id>/*.jpg
+local = [p for r in roots for p in r.rglob("extra_local.zip")]
+if local:
+    zipfile.ZipFile(local[0]).extractall(WORK / "data" / "extra")
+    USE_EXTRA = True
+    print("extra_local.zip:", sum(1 for _ in zipfile.ZipFile(local[0]).namelist() if _.endswith(".jpg")), "photos")
 """)
 
 code("""

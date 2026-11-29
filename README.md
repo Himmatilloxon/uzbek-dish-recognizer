@@ -64,11 +64,38 @@ Add `--backbone clip-b16` to steps 2 to 5 to use the larger backbone.
 3. Label them automatically from the captions: `python -m udr.telegram_label`.
    Check `data/telegram/review.csv` and the folders in `data/telegram/labeled/`; move or delete
    anything that is wrong.
-4. Retrain with the new photos:
+4. Check the labels by eye. Automatic labels from lunch-channel captions are mostly wrong (61 % of
+   the training photos and 52 % of the test photos were wrong or showed no single dish), so both
+   the fixed test set and the training photos are reviewed on numbered contact sheets:
+   ```powershell
+   python -m udr.telegram_review split                        # fixed test set -> data/telegram/holdout.csv
+   python -m udr.telegram_review --set train init             # the rest -> data/telegram/train_checked.csv
+   python -m udr.telegram_review --set train sheets           # data/telegram/review_sheets_train/*.jpg
+   python -m udr.telegram_review --set train mark 0-29 4=dolma 7=drop
+   python -m udr.telegram_review --set train status
+   ```
+   Checked labels replace the automatic ones; `drop` rows are left out.
+5. Retrain with the new photos:
    ```powershell
    python -m udr.features --telegram
    python -m udr.train
    ```
+
+## Photos for dishes that Telegram does not cover
+
+`data/extra/<dish id>/*.jpg` holds hand-checked photos from other sources; `python -m udr.features
+--extra` embeds them and `udr.train` / `udr.finetune --extra` train on them. Collected so far for
+dimlama, mastava, moshxorda, moshkichiri, tandir-kabob, tuxum-barak, shivit-oshi, ganfan, halim and
+sumalak (609 photos, 46-82 per dish):
+
+- `scripts/collect_video_frames.py`: frames of the finished dish from YouTube cooking videos
+  (yt-dlp + OpenCV, CLIP pre-filter, then checked by eye), at most 8 frames per video.
+  Manifest `data/extra/sources_yt.csv`.
+- `scripts/collect_web.py`: Openverse and Wikimedia Commons photos with open licences
+  (`data/extra/sources_web.csv` lists licence and author). Few exist for these dishes.
+- `scripts/crop_telegram_posters.py`: dish crops from Telegram menu posters (private).
+
+All three drop near-copies of the `data/extra_eval` test photos.
 
 To add a new dish, add an entry to `udr/dishes.json` (names, an English description for the
 `prompt`, calories, caption `keywords`). It works zero-shot immediately and becomes a trained
@@ -85,7 +112,9 @@ and then `udr.finetune --telegram --extra`.
 
 1. Colab: File -> Upload notebook, Runtime -> T4 GPU, connect. Kaggle: needs a phone-verified account
    for GPU and internet; attach the Telegram zip as a private dataset.
-2. Drag `data/telegram_labeled.zip` into the Files panel (`/content`), wait for the upload to finish.
+2. Upload `telegram_labeled.zip` (the `labeled/` folder plus `holdout.csv`, `train_checked.csv`,
+   `review.csv`) and optionally `extra_local.zip` (`data/extra/<dish id>/*.jpg`) to `/content` with
+   the Files panel, and wait for the upload to finish.
 3. Run all cells (about 1 h on a free T4: 12 min CAFSD download, 30 min for 8 epochs).
 4. Download `udr_out.zip` (model + metrics, 330 MB) and unpack it in the project folder.
 
@@ -103,6 +132,15 @@ Result of the first run (clip-b32, 8 epochs, 26,718 training photos, 61 trained 
 | Extra-data hold-out top-1 (3,046 photos) | | 91.5 % |
 | 97 web photos, top-1 / top-5 | 73.2 / 99.0 % | 75.3 / 95.9 % |
 
+Third run (2026-11-29), after the hand check of all Telegram labels and 609 new photos for ten rare
+dishes (clip-b32, 8 epochs, 71 trained dishes), scored on the 152 hand-checked Telegram test photos:
+
+| | frozen backbone | fine-tuned (Nov 29, noisy labels) | fine-tuned (hand-checked + new photos) |
+|---|---|---|---|
+| Telegram checked test, top-1 / top-5 | 60.5 / 89.5 % | 57.9 / 87.5 % | 75.7 / 92.1 % |
+| CAFD test top-1 | 87.4 % | 92.1 % | 92.3 % |
+| 97 web photos, top-1 | 80.4 % | | 79.4 % |
+
 1,332 of the 18,506 extra photos were near-copies of CAFD val/test or Telegram hold-out photos and
 were dropped before splitting. Data sources and licences: `reports/Food image datasets for Uzbek dishes.md`.
 
@@ -119,6 +157,8 @@ udr/app.py               Gradio demo
 udr/telegram_collect.py  download photos and captions from Telegram channels
 udr/telegram_import.py   Telegram Desktop HTML export -> same layout as telegram_collect
 udr/telegram_label.py    captions + model -> weakly-labelled dataset
+udr/telegram_review.py   hand check of the Telegram test set and training photos on contact sheets
+udr/telegram_audit.py    per-dish frozen vs fine-tuned accuracy on the checked test set
 udr/finetune.py          end-to-end fine-tuning on a GPU (--telegram, --extra)
 udr/extra_data.py        extra training photos from open datasets (CAFSD, TurkishFoods-25, Kaggle folders)
 udr/shrink_images.py     shrink photos in place before GPU training

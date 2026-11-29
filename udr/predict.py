@@ -59,11 +59,16 @@ class Recognizer:
         with torch.no_grad():
             enc =lambda p: torch.nn.functional.normalize(self.model.encode_text(tokenizer(p)), dim=-1)
             self.gate = torch.cat([enc(FOOD_PROMPTS), enc(NOT_FOOD_PROMPTS)]).float()
+        # only the image tower runs per photo; it uses the GPU when there is one, the rest stays on CPU
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.model.to(self.device)
 
     @torch.no_grad()
     def embed(self, images: list[Image.Image]) -> torch.Tensor:
-        batch = torch.stack([self.preprocess(im.convert("RGB")) for im in images])
-        return torch.nn.functional.normalize(self.model.encode_image(batch), dim=-1).float()
+        batch = torch.stack([self.preprocess(im.convert("RGB")) for im in images]).to(self.device)
+        with torch.autocast(self.device.type, enabled=self.device.type == "cuda"):
+            x = self.model.encode_image(batch)
+        return torch.nn.functional.normalize(x.float(), dim=-1).cpu()
 
     @torch.no_grad()
     def food_probability(self, x: torch.Tensor) -> torch.Tensor:

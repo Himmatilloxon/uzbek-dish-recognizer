@@ -23,6 +23,8 @@ from torchvision import transforms as T
 
 from .common import BACKBONES, CAFD_DIR, DEFAULT_BACKBONE, FEATURES_DIR, MODELS_DIR, REPORTS_DIR, TELEGRAM_DIR, list_images, load_backbone, load_dishes, \
     telegram_holdout, text_prototypes
+from .common import telegram_split as common_telegram_split
+from .common import telegram_train_labels
 
 
 class Folder(torch.utils.data.Dataset):
@@ -41,8 +43,9 @@ class Folder(torch.utils.data.Dataset):
 def telegram_split(ids, cafd_classes: set, min_class_images: int, backbone: str, seed: int = 0, extra_counts=None):
     """data/telegram/labeled -> (train items, held-out items), about 80/20 per dish.
 
-    Uses the same grouped split as train.py (common.telegram_holdout), so whole posts and
-    near-duplicate photos stay on one side and the two hold-out numbers are comparable.
+    Uses the same split as train.py (common.telegram_split: data/telegram/holdout.csv when it exists,
+    with hand-checked labels; else grouped by post and near-duplicates). Held-out items carry the
+    checked label, and unchecked or dropped ones are not returned (but never trained on).
     A dish that CAFD does not cover is used only if it has at least `min_class_images` photos;
     with fewer it is swamped by the large classes, so it is left as a zero-shot dish.
     """
@@ -70,10 +73,11 @@ def telegram_split(ids, cafd_classes: set, min_class_images: int, backbone: str,
             x = torch.from_numpy(f["x"][[row[r] for r in rel]].astype(np.float32))
     if x is None:
         print("telegram: no up-to-date telegram.npz, grouping by post only (run `python -m udr.features --telegram`)")
-    held = telegram_holdout(rel, [y for _, y in items], x, seed=seed)
-    train = [it for it, h in zip(items, held.tolist()) if not h]
-    held_items = [it for it, h in zip(items, held.tolist()) if h]
-    print(f"telegram: +{len(train)} train, {len(held_items)} held out")
+    held, test_y = common_telegram_split(rel, [y for _, y in items], ids, x)
+    train_y = telegram_train_labels(rel, [y for _, y in items], ids)  # hand-checked training labels
+    train = [(p, t) for (p, _), h, t in zip(items, held.tolist(), train_y.tolist()) if not h and t >= 0]
+    held_items = [(p, t) for (p, _), h, t in zip(items, held.tolist(), test_y.tolist()) if h and t >= 0]
+    print(f"telegram: +{len(train)} train, {int(held.sum())} held out, {len(held_items)} scored")
     return train, held_items
 
 
