@@ -8,6 +8,7 @@ It recognises 73 dishes: 42 are trained on the open Central Asian Food Dataset, 
 their text description until real photos are collected from Telegram.
 
 Full method and results: [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md).
+Data sources, licences and the shareable part of the dataset: [docs/DATA.md](docs/DATA.md).
 
 ## Setup (Windows, CPU is enough)
 
