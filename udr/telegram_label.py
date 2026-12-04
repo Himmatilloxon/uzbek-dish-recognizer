@@ -147,7 +147,7 @@ def main():
                     row["decision"] = "unreadable" if named or path.exists() else "no_dish_in_caption"
                     continue
                 x = rec.embed([image])
-                if rec.food_probability(x).item() < args.food_threshold:
+                if rec.food_probability(rec.embed([image], gate=True)).item() < args.food_threshold:
                     row["decision"] = "not_food"
                     continue
                 probs = rec.head(x)[0].softmax(-1)

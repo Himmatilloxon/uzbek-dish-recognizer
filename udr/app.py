@@ -19,9 +19,9 @@ def build(rec: Recognizer) -> gr.Blocks:
         out = rec.predict(image, k=5)
         dish, p = out["top"][0]
         notes = []
-        if out["food_probability"] < 0.5:
+        if out["verdict"] == "not_food":
             notes.append("**This photo may not show food**, so the result below is unreliable.")
-        elif p < 0.4:
+        elif out["verdict"] == "unsure":
             notes.append("**Low confidence.** The dish may be outside the model's classes, or the plate holds several dishes.")
         if dish.id not in rec.trained:
             notes.append("_This dish has no training photos yet; it was matched from its text description only (zero-shot)._")

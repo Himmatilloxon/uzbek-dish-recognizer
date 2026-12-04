@@ -43,6 +43,38 @@ If the embedding step runs out of memory, add `--workers 1`.
 Step 3 writes `models/<backbone>/head.pt`, `reports/<backbone>/metrics.json` and two plots.
 Add `--backbone clip-b16` to steps 2 to 5 to use the larger backbone.
 
+## "Unsure" answers and calibration
+
+The model's softmax scores are over-confident, and without a check it maps every photo to some known
+dish. `udr.calibrate` fits a temperature on photos the model was not trained on (CAFD val, plus any
+`--folder <root>/<dish id>/*.jpg`) and picks the lowest confidence threshold at which accepted answers
+are at least 95 % correct (`--target-accuracy`):
+
+```powershell
+python -m udr.calibrate                                # writes models/<model>/calibration.json
+python -m udr.calibrate --unknown data/unknown_food    # also: share of non-catalogue dishes rejected
+```
+
+`udr.predict`, the web demo and the bot load the file automatically. Each answer gets a verdict:
+`ok`, `unsure` (below the threshold: a dish outside the catalogue, several dishes, a bad photo) or
+`not_food`. Without the file the old fixed threshold of 0.4 is used. Run it again after every retrain.
+
+## Telegram bot
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
+2. Run it on the machine that has `models/`:
+   ```powershell
+   $env:TG_BOT_TOKEN = "123456:ABC..."
+   python -m udr.bot
+   ```
+Users send a photo and get the dish card (Uzbek, Russian and English name, calories, ingredients).
+"Unsure" answers ask the user to pick from the top 5. Each card has ✅ / ❌ buttons. A confirmed or
+corrected photo is saved to `data/bot_feedback/photos/<dish id>/` (`_unknown/` when the dish is not
+in the catalogue) and logged in `data/bot_feedback/feedback.csv`. User ids are stored only as a salted
+hash (`UDR_BOT_SALT`), and photos without feedback are not stored. Score the collected photos with
+`python -m udr.eval_folder data/bot_feedback/photos`, or check them and copy them into `data/extra/`
+before the next retrain.
+
 ## Adding photos from Telegram channels
 
 1. List the channels in `channels.txt`, one per line (`@username` or a t.me link).
