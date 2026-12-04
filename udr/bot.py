@@ -47,7 +47,7 @@ def fmt_pct(p: float) -> str:
 
 def card(dish: Dish, p: float | None, zero_shot: bool) -> str:
     """Dish name, calories and ingredients; p=None leaves out the confidence (dish chosen by the user)."""
-    e = html.escape
+    e = lambda s: html.escape(s, quote=False)  # Telegram HTML needs only < > & escaped
     lines = [f"<b>{e(dish.uz)}</b>", f"{e(dish.ru)} · {e(dish.en)}"]
     if p is not None:
         lines.append(f"Ishonch: {fmt_pct(p)}")
@@ -56,7 +56,7 @@ def card(dish: Dish, p: float | None, zero_shot: bool) -> str:
         f"Energiya: ~{dish.kcal} kkal / 100 g",
         f"Odatiy porsiya: ~{dish.serving_g} g, taxminan {dish.kcal_serving} kkal",
         f"Tarkibi: {e(', '.join(dish.ingredients))}",
-        f"Tayyorlanishi: {e(dish.how)}",
+        f"Tayyorlanishi: {e(dish.how_uz or dish.how)}",
     ]
     if zero_shot:
         lines += ["", "<i>Bu taom uchun hali o'quv rasmlari yo'q, javob faqat tavsif bo'yicha (taxminiy).</i>"]

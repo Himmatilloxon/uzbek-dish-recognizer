@@ -83,3 +83,11 @@ def test_verdicts():
     # a high temperature flattens a sure answer below the threshold
     out = stub_recognizer(sure, 0.9, temperature=20, threshold=0.6).predict(None, k=3)
     assert out["verdict"] == "unsure" and out["top"][0][0].id == FakeRec.dishes[0].id
+
+
+def test_every_dish_has_uzbek_recipe_line_and_bot_shows_it():
+    for dish in FakeRec.dishes:
+        assert dish.how_uz.strip(), dish.id
+        assert dish.how_uz != dish.how, dish.id
+    plov = next(d for d in FakeRec.dishes if d.id == "plov")
+    assert f"Tayyorlanishi: {plov.how_uz}" in card(plov, 0.9, False)

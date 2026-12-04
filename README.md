@@ -130,7 +130,8 @@ sumalak (609 photos, 46-82 per dish):
 All three drop near-copies of the `data/extra_eval` test photos.
 
 To add a new dish, add an entry to `udr/dishes.json` (names, an English description for the
-`prompt`, calories, caption `keywords`). It works zero-shot immediately and becomes a trained
+`prompt`, calories, caption `keywords`, and how it is made in English `how` and Uzbek `how_uz`, the
+line the bot shows). It works zero-shot immediately and becomes a trained
 class once `data/telegram/labeled/<id>/` contains at least 50 photos (`--min-class-images` in
 `udr.train`); with fewer, the dish stays zero-shot because a handful of photos makes it worse.
 
