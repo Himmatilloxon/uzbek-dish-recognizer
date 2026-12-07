@@ -1,15 +1,20 @@
 {
  "model": "finetuned",
- "temperature": 0.7078,
- "threshold": 0.6245,
+ "temperature": 0.7079,
+ "threshold": 0.8,
  "target_accuracy": 0.95,
+ "min_threshold": 0.8,
  "n": 2735,
  "sources": [
   "data/raw/cafd/val"
  ],
  "top1": 92.36,
- "ece_before": 9.88,
+ "ece_before": 9.87,
  "ece_after": 1.83,
- "coverage": 94.77,
- "accuracy_when_answered": 95.02
+ "coverage": 89.76,
+ "accuracy_when_answered": 96.7,
+ "unknown": {
+  "n": 402,
+  "rejected": 70.15
+ }
 }

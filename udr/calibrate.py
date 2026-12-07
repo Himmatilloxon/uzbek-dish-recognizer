@@ -3,14 +3,15 @@
     python -m udr.calibrate                                  # CAFD val
     python -m udr.calibrate --folder data/extra_eval --unknown data/unknown_food
 
-Softmax scores of the head are over-confident, and every photo is mapped to one of the known dishes.
+Softmax scores of the head do not match its real accuracy, and every photo is mapped to one of the known dishes.
 Two fixes, both fitted on labelled photos the model was not trained on:
 
 1. Temperature scaling (Guo et al. 2017): one scalar T divides the logits and is chosen to minimise
    the negative log-likelihood. It changes the confidence, never the ranking.
 2. A rejection threshold on the calibrated top-1 probability (selective prediction): below it the
    answer is "unsure" instead of a dish. It is the lowest threshold whose accepted predictions reach
-   --target-accuracy on the calibration photos.
+   --target-accuracy on the calibration photos, but never below --min-threshold: the labelled photos
+   show only known dishes, so accuracy on them says nothing about dishes outside the catalogue.
 
 With --unknown <folder> (any photos of food that is NOT in the catalogue, in any layout) the script
 also reports how many of them are rejected, which is the number that matters for a bot.
@@ -28,6 +29,10 @@ from PIL import Image
 
 from .common import CAFD_DIR, DEFAULT_BACKBONE, IMAGE_EXTS, REPORTS_DIR, ROOT, list_images
 from .predict import Recognizer, calibration_path
+
+# 402 Food-101 photos of dishes outside the catalogue, fine-tuned clip-b32: 47 % got a confident (wrong)
+# answer at the 0.62 that 95 % accuracy on known dishes asks for, 30 % at 0.8
+MIN_THRESHOLD = 0.8
 
 
 def collect_labelled(rec: Recognizer, roots: list[Path]) -> list[tuple[Path, int]]:
@@ -95,6 +100,7 @@ def main():
     ap.add_argument("--no-cafd", action="store_true", help="do not use the CAFD val split")
     ap.add_argument("--unknown", type=Path, help="photos of dishes that are not in the catalogue, any layout")
     ap.add_argument("--target-accuracy", type=float, default=0.95)
+    ap.add_argument("--min-threshold", type=float, default=MIN_THRESHOLD, help="floor for the threshold, against unknown dishes")
     args = ap.parse_args()
 
     torch.set_grad_enabled(False)
@@ -113,13 +119,14 @@ def main():
     before, after = logits.softmax(1), (logits / T).softmax(1)
     conf, pred = after.max(1)
     correct = pred == y
-    thr = pick_threshold(conf, correct, args.target_accuracy)
+    thr = max(pick_threshold(conf, correct, args.target_accuracy), args.min_threshold)
     keep = conf >= thr
     report = {
         "model": rec.kind,
         "temperature": round(T, 4),
         "threshold": round(thr, 4),
         "target_accuracy": args.target_accuracy,
+        "min_threshold": args.min_threshold,
         "n": len(items),
         "sources": [r.resolve().relative_to(ROOT).as_posix() if r.resolve().is_relative_to(ROOT) else str(r) for r in roots],
         "top1": round(100 * correct.float().mean().item(), 2),

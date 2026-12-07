@@ -45,19 +45,36 @@ Add `--backbone clip-b16` to steps 2 to 5 to use the larger backbone.
 
 ## "Unsure" answers and calibration
 
-The model's softmax scores are over-confident, and without a check it maps every photo to some known
+The model's softmax scores do not match its real accuracy, and without a check it maps every photo to some known
 dish. `udr.calibrate` fits a temperature on photos the model was not trained on (CAFD val, plus any
 `--folder <root>/<dish id>/*.jpg`) and picks the lowest confidence threshold at which accepted answers
-are at least 95 % correct (`--target-accuracy`):
+are at least 95 % correct (`--target-accuracy`), but not below 0.8 (`--min-threshold`):
 
 ```powershell
 python -m udr.calibrate                                # writes models/<model>/calibration.json
-python -m udr.calibrate --unknown data/unknown_food    # also: share of non-catalogue dishes rejected
+
+# also: share of non-catalogue dishes rejected, on 402 Food-101 photos (17 MB)
+python scripts/fetch_unknown_food.py data/unknown_food
+python -m udr.calibrate --unknown data/unknown_food
 ```
 
 `udr.predict`, the web demo and the bot load the file automatically. Each answer gets a verdict:
 `ok`, `unsure` (below the threshold: a dish outside the catalogue, several dishes, a bad photo) or
 `not_food`. Without the file the old fixed threshold of 0.4 is used. Run it again after every retrain.
+
+**Known weakness: dishes outside the catalogue.** The model still names many of them with confidence
+(fried rice as plov, pad thai as fried lagman). Measured with the fine-tuned `clip-b32` on 402 Food-101
+photos from 67 classes that are not in the catalogue, and on CAFD val for known dishes, food check included:
+
+| threshold | unknown dishes wrongly answered | known dishes answered | accuracy when answered |
+|---|---|---|---|
+| 0.62 (95 % accuracy on known dishes) | 47 % | 92 % | 95.2 % |
+| **0.80 (default)** | 30 % | 87 % | 96.8 % |
+| 0.90 | 21 % | 82 % | 97.8 % |
+| 0.95 | 13 % | 76 % | 98.7 % |
+
+The 0.80 was chosen on these same photos, and Food-101 is mostly Western and East Asian food, so expect
+other numbers on real bot traffic.
 
 ## Telegram bot
 
