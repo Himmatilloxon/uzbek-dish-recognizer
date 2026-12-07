@@ -43,8 +43,9 @@ class Dish:
     kcal: int  # approximate kcal per 100 g
     serving_g: int  # typical portion in grams
     ingredients: tuple
-    how: str
+    how: str  # one line, English (web demo)
     keywords: tuple
+    how_uz: str = ""  # the same line in Uzbek (Telegram bot); empty means use `how`
 
     @property
     def kcal_serving(self) -> int:

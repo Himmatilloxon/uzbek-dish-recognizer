@@ -13,3 +13,4 @@ pyarrow
 beautifulsoup4
 telethon
 gradio>=5
+aiogram>=3.4
