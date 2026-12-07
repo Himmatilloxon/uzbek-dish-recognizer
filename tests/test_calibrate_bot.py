@@ -59,7 +59,7 @@ def test_callback_data_fits_telegram_limit():
     assert all(len(b.callback_data.encode()) <= 64 for row in kb.inline_keyboard for b in row)
     kb = choices_keyboard(FakeRec(), [0, 5, last], 3, send_card=True)
     assert [b.callback_data for row in kb.inline_keyboard for b in row] == \
-        ["set:3:0:1", "set:3:5:1", f"set:3:{last}:1", "none:3"]
+        ["set:3:0:1", "set:3:5:1", f"set:3:{last}:1", "none:3", "notfood:3"]
 
 
 def stub_recognizer(logits, food, temperature=1.0, threshold=0.4):

@@ -87,7 +87,7 @@ other numbers on real bot traffic.
 Users send a photo and get the dish card (Uzbek, Russian and English name, calories, ingredients).
 "Unsure" answers ask the user to pick from the top 5. Each card has ✅ / ❌ buttons. A confirmed or
 corrected photo is saved to `data/bot_feedback/photos/<dish id>/` (`_unknown/` when the dish is not
-in the catalogue) and logged in `data/bot_feedback/feedback.csv`. User ids are stored only as a salted
+in the catalogue, `_not_food/` when the photo shows no food) and logged in `data/bot_feedback/feedback.csv`. User ids are stored only as a salted
 hash (`UDR_BOT_SALT`), and photos without feedback are not stored. Score the collected photos with
 `python -m udr.eval_folder data/bot_feedback/photos`, or check them and copy them into `data/extra/`
 before the next retrain.

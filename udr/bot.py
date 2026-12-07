@@ -33,6 +33,7 @@ from .predict import Recognizer
 FEEDBACK_DIR = DATA / "bot_feedback"
 FEEDBACK_CSV = FEEDBACK_DIR / "feedback.csv"
 UNKNOWN = "_unknown"  # folder for photos the user says show a dish outside the catalogue
+NOT_FOOD = "_not_food"  # folder for photos the user says show no food; kept apart from unknown dishes
 
 START = (
     "Assalomu alaykum! Taom rasmini yuboring, men uning nomini, taxminiy kaloriyasini va tarkibini aytaman.\n\n"
@@ -69,11 +70,13 @@ def card(dish: Dish, p: float | None, zero_shot: bool) -> str:
 #   no:<pred>:<i>,<i>,...     it is wrong, show these alternatives
 #   set:<pred>:<i>:<card>     the user picked dish i; card=1 also sends its dish card ("unsure" answers had none)
 #   none:<pred>               the dish is not in the catalogue
+#   notfood:<pred>            the photo shows no food
 
 def choices_keyboard(rec: Recognizer, choices: list[int], pred: int, send_card: bool) -> InlineKeyboardMarkup:
     rows = [[InlineKeyboardButton(text=rec.dishes[i].uz, callback_data=f"set:{pred}:{i}:{int(send_card)}")]
             for i in choices]
-    rows.append([InlineKeyboardButton(text="Ro'yxatda yo'q", callback_data=f"none:{pred}")])
+    rows.append([InlineKeyboardButton(text="Ro'yxatda yo'q", callback_data=f"none:{pred}"),
+                 InlineKeyboardButton(text="Taom emas", callback_data=f"notfood:{pred}")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -211,6 +214,11 @@ def build_router(rec: Recognizer) -> Router:
         pred = int(query.data.split(":")[1])
         await finish(query, await save(query, bot, pred, UNKNOWN),
                      "Rahmat! Bu taomni ro'yxatga qo'shish uchun rasm saqlandi.")
+
+    @router.callback_query(F.data.startswith("notfood:"))
+    async def on_not_food(query: CallbackQuery, bot: Bot):
+        pred = int(query.data.split(":")[1])
+        await finish(query, await save(query, bot, pred, NOT_FOOD), "Rahmat! Rasm saqlandi.")
 
     return router
 
