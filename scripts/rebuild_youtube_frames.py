@@ -5,8 +5,10 @@
     python scripts/rebuild_youtube_frames.py --out my_frames
 
 The frames themselves are not shared (the videos belong to their authors). Each video is
-downloaded once at <= 480p (video only), the listed seconds are saved as JPEG (longest side
-640 px) and the video is deleted. Videos that were removed or need sign-in are skipped.
+downloaded whole at 360p, video only (about 1.6 GB for the whole list, so use Wi-Fi or run it
+on Kaggle), its frames are saved as JPEG (longest side 640 px) and the video is deleted at once.
+Downloading only the needed seconds looks cheaper but YouTube throttles those requests to about
+2 minutes a frame. Videos that were removed or need sign-in are skipped. Run it again to resume.
 """
 from __future__ import annotations
 
@@ -21,6 +23,7 @@ from pathlib import Path
 import cv2
 
 ROOT = Path(__file__).resolve().parents[1]
+FORMAT = "134/18/243/best[height<=480]"  # h264 360p first: every listed video has it
 
 
 def main():
@@ -41,14 +44,15 @@ def main():
             todo = [(d, s) for d, s in frames if not (args.out / d / f"yt_{vid}_{s}.jpg").exists()]
             if not todo:
                 continue
-            path = Path(tmp) / f"{vid}.mp4"
-            cmd = [sys.executable, "-m", "yt_dlp", "-q", "--no-warnings", "-f",
-                   "134/135/133/18/best[height<=480][ext=mp4]", "-o", str(path), url]
-            if subprocess.run(cmd).returncode != 0 or not path.exists():
-                print(f"[{k}/{len(videos)}] skipped {url}")
+            subprocess.run([sys.executable, "-m", "yt_dlp", "-q", "--no-warnings", "-f", FORMAT,
+                            "-o", str(Path(tmp) / f"{vid}.%(ext)s"), url])
+            files = list(Path(tmp).glob(f"{vid}.*"))
+            if not files:
+                print(f"[{k}/{len(videos)}] skipped {url}", flush=True)
                 failed += 1
                 continue
-            cap = cv2.VideoCapture(str(path))
+            n = 0
+            cap = cv2.VideoCapture(str(files[0]))
             for dish, s in todo:
                 cap.set(cv2.CAP_PROP_POS_MSEC, s * 1000)
                 ok, frame = cap.read()
@@ -62,9 +66,11 @@ def main():
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 cv2.imwrite(str(dst), frame, [cv2.IMWRITE_JPEG_QUALITY, 90])
                 saved += 1
+                n += 1
             cap.release()
-            path.unlink(missing_ok=True)
-            print(f"[{k}/{len(videos)}] {url}: {len(todo)} frames")
+            for f in files:
+                f.unlink(missing_ok=True)
+            print(f"[{k}/{len(videos)}] {url}: {n}/{len(todo)} frames", flush=True)
     print(f"saved {saved} frames to {args.out}; {failed} videos unavailable")
 
 
