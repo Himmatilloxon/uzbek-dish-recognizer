@@ -12,5 +12,6 @@ requests
 pyarrow
 beautifulsoup4
 telethon
-gradio>=5
+fastapi
+uvicorn
 aiogram>=3.4

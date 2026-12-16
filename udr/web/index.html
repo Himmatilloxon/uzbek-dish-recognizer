@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Uzbek Dish Recognizer</title>
+  <meta name="description" content="Photograph an Uzbek or Central Asian dish and get its name, typical calories, ingredients and how it is made.">
+  <meta name="theme-color" content="#1d3a8a">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="#top">
+        <img class="brand__mark" src="/favicon.svg" alt="" width="32" height="32">
+        <span>Uzbek Dish Recognizer</span>
+      </a>
+      <nav class="nav__links" aria-label="Sections" data-i18n-aria="nav.sections">
+        <a href="#how" data-i18n="nav.how">How it works</a>
+        <a href="#dishes" data-i18n="nav.dishes">Dishes</a>
+      </nav>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true"><span class="lang__long">English</span><span class="lang__short" aria-hidden="true">EN</span></button>
+        <button type="button" data-lang="uz" aria-pressed="false" lang="uz"><span class="lang__long">O'zbekcha</span><span class="lang__short" aria-hidden="true">UZ</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" id="top" data-mode="intro">
+      <div class="hero__text">
+        <div class="intro">
+          <h1 data-i18n="hero.title">What's on your plate?</h1>
+          <p class="lead" data-i18n="hero.lead">Upload a photo of an Uzbek or Central Asian dish. You'll see its name in Uzbek, Russian and English, typical calories, main ingredients and how it's cooked.</p>
+          <div class="actions">
+            <button class="btn btn--primary" type="button" data-action="choose" data-i18n="hero.choose">Choose a photo</button>
+            <a class="btn btn--quiet" href="#dishes" data-i18n="hero.browse">See the dishes it knows</a>
+          </div>
+        </div>
+        <div class="result" id="result" hidden></div>
+      </div>
+
+      <div class="hero__plate">
+        <div class="plate" id="plate" data-state="empty">
+          <svg class="plate__rim" id="rim" viewBox="0 0 400 400" aria-hidden="true"></svg>
+          <button class="plate__well" type="button" data-action="choose" aria-describedby="plate-hint">
+            <img class="plate__photo" id="photo" alt="" hidden>
+            <span class="plate__prompt">
+              <svg class="plate__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <strong data-i18n="plate.drop">Drop a photo here</strong>
+              <span id="plate-hint" data-i18n="plate.hint">or click to choose one</span>
+            </span>
+            <span class="plate__busy" data-i18n="plate.busy">Looking at your photo…</span>
+          </button>
+          <input class="visually-hidden" type="file" id="file" accept="image/*" tabindex="-1" aria-hidden="true">
+        </div>
+      </div>
+    </section>
+
+    <section class="how" id="how">
+      <div class="wrap">
+        <h2 data-i18n="how.title">How it works</h2>
+        <ol class="steps">
+          <li>
+            <h3 data-i18n="how.1.title">You add a photo</h3>
+            <p data-i18n="how.1.body">It's resized in your browser and sent only to the computer running this app. Nothing is saved.</p>
+          </li>
+          <li>
+            <h3 data-i18n="how.2.title">The model compares it with every dish</h3>
+            <p data-i18n="how.2.body">An image model, fine-tuned for Central Asian food, scores the photo against each dish in the list.</p>
+          </li>
+          <li>
+            <h3 data-i18n="how.3.title">You get an answer, or an honest "not sure"</h3>
+            <p data-i18n="how.3.body">When the model isn't confident enough, it says so and shows the closest matches instead of guessing.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="dishes wrap" id="dishes">
+      <div class="dishes__head">
+        <div>
+          <h2 data-i18n="dishes.title">The dishes it knows</h2>
+          <p class="dishes__lead" data-i18n="dishes.lead">Open a dish to see its ingredients and how it's made. Calories are per 100 g.</p>
+        </div>
+        <label class="search">
+          <span class="visually-hidden" data-i18n="dishes.searchLabel">Search dishes</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input type="search" id="search" autocomplete="off" spellcheck="false" placeholder="Search in Uzbek, Russian or English" data-i18n-placeholder="dishes.search">
+        </label>
+      </div>
+      <ul class="menu" id="menu"></ul>
+      <p class="menu__empty" id="menu-empty" hidden></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <p data-i18n="footer.about">A coursework project for the Deep Learning and Computer Vision courses. The model is trained on the Central Asian Food Dataset (Karabay et al., Nutrients, 2023, CC BY-NC 4.0), so it is for non-commercial use only.</p>
+      <a href="https://github.com/Himmatilloxon/uzbek-dish-recognizer" data-i18n="footer.source">Source code on GitHub</a>
+    </div>
+  </footer>
+
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+    <div class="sheet__body" id="sheet-body"></div>
+    <button class="sheet__close" type="button" data-action="close-sheet" aria-label="Close" data-i18n-aria="close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </dialog>
+</body>
+</html>

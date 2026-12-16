@@ -3,14 +3,19 @@
 Takes a photo of a dish and returns its name (Uzbek / Russian / English), approximate calories,
 main ingredients and a one-line description of how it is made.
 
-It recognises 73 dishes: 42 are trained on the open Central Asian Food Dataset, and 31 more
-(dimlama, mastava, qozon kabob, catering-menu dishes such as gulyash or kotlet) are matched from
-their text description until real photos are collected from Telegram.
+It recognises 73 dishes. The released model (CLIP ViT-B/32 fine-tuned on a GPU, release
+`model-2026-11-29`) is trained on photos of 71 of them: the 42 classes of the open Central Asian Food
+Dataset, plus Uzbek and catering-menu dishes (dimlama, mastava, qozon kabob, gulyash, kotlet and
+others) from open datasets, YouTube cooking videos and hand-checked Telegram channel photos. The
+other two, tuxum barak (48 photos, under the 50-photo minimum) and perashki, are matched from their
+text description only (zero-shot).
 
 Full method and results: [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md).
 Data sources, licences and the shareable part of the dataset: [docs/DATA.md](docs/DATA.md).
 
-## Setup (Windows, CPU is enough)
+## Setup (CPU is enough)
+
+Windows:
 
 ```powershell
 python -m venv .venv
@@ -18,9 +23,39 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
+macOS / Linux (Python 3.11 or 3.12; on Linux add the same `--index-url` for CPU-only torch):
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install torch torchvision
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+Inference runs on an NVIDIA GPU when there is one and on the CPU otherwise, Apple Silicon included.
+
+## Quick start with the released model
+
+To try the web demo or the bot without downloading the dataset or training anything, download the
+model files from the GitHub release
+[`model-2026-11-29`](https://github.com/Himmatilloxon/uzbek-dish-recognizer/releases/tag/model-2026-11-29)
+and copy the matching calibration file (`reports/` keeps a copy because `models/` is not in git):
+
+```bash
+gh release download model-2026-11-29 -R Himmatilloxon/uzbek-dish-recognizer -p finetuned.pt -D models/clip-b32-ft
+gh release download model-2026-11-29 -R Himmatilloxon/uzbek-dish-recognizer -p head.pt -D models/clip-b32
+cp reports/clip-b32-ft/calibration.json models/clip-b32-ft/
+.venv/bin/python -m udr.app        # http://127.0.0.1:7860
+```
+
+The first start also downloads the pretrained CLIP weights (about 600 MB) from Hugging Face. To try the
+page on a phone (camera upload included), start it with `--host 0.0.0.0` and open
+`http://<laptop IP>:7860` on a phone in the same Wi-Fi network.
+
 ## Run
 
-All commands are run from the project folder with `.venv\Scripts\python`.
+All commands are run from the project folder with `.venv\Scripts\python` (`.venv/bin/python` on
+macOS / Linux). Steps 1 to 3 rebuild the frozen-backbone model on a CPU; the released fine-tuned model
+comes from the GPU notebook (see "Training on a GPU").
 
 | Step | Command | Time on a 4-core laptop |
 |---|---|---|
@@ -28,10 +63,12 @@ All commands are run from the project folder with `.venv\Scripts\python`.
 | 2. Embed all images with the frozen backbone | `python -m udr.features` | 35 min, once |
 | 3. Train and evaluate the classifiers | `python -m udr.train` | 1 min |
 | 4. Recognise a photo | `python -m udr.predict photo.jpg` | 2 s |
-| 5. Web demo | `python -m udr.app` then open http://127.0.0.1:7860 | |
+| 5. Web app | `python -m udr.app` then open http://127.0.0.1:7860 | |
 
-Measured results: 87.8% top-1 / 98.2% top-5 on the 42 trained dishes (CAFD test set), and
-68.0% top-1 / 99.0% top-5 on 97 web photos of 18 dishes that have no training photos.
+Measured results of the released fine-tuned model: 92.3 % top-1 on the CAFD test set, 75.7 % top-1 /
+92.1 % top-5 on 152 hand-checked Telegram photos and 79.4 % top-1 on 97 web photos of 18 dishes that
+CAFD does not cover. The frozen-backbone model from steps 1 to 3 reaches 87.4 % on the CAFD test set.
+Both are compared in "Training on a GPU" below.
 
 Extra evaluation commands:
 
@@ -85,6 +122,8 @@ other numbers on real bot traffic.
    $env:TG_BOT_TOKEN = "123456:ABC..."
    python -m udr.bot
    ```
+   On macOS / Linux: `TG_BOT_TOKEN=123456:ABC... .venv/bin/python -m udr.bot`. Only one running
+   process can use a token: a second one fails with a "terminated by other getUpdates request" conflict.
 Users send a photo and get the dish card (Uzbek, Russian and English name, calories, ingredients).
 "Unsure" answers ask the user to pick from the top 5. Each card has ✅ / ❌ buttons. A confirmed or
 corrected photo is saved to `data/bot_feedback/photos/<dish id>/` (`_unknown/` when the dish is not
@@ -136,7 +175,7 @@ before the next retrain.
 `data/extra/<dish id>/*.jpg` holds hand-checked photos from other sources; `python -m udr.features
 --extra` embeds them and `udr.train` / `udr.finetune --extra` train on them. Collected so far for
 dimlama, mastava, moshxorda, moshkichiri, tandir-kabob, tuxum-barak, shivit-oshi, ganfan, halim and
-sumalak (609 photos, 46-82 per dish):
+sumalak (609 photos, 48-84 per dish, see `shared_data/dataset_summary.csv`):
 
 - `scripts/collect_video_frames.py`: frames of the finished dish from YouTube cooking videos
   (yt-dlp + OpenCV, CLIP pre-filter, then checked by eye), at most 8 frames per video.
@@ -204,7 +243,8 @@ udr/download_data.py     dataset download
 udr/features.py          image -> embedding cache
 udr/train.py             zero-shot, kNN, logistic regression, text-initialised head; metrics, plots
 udr/predict.py           Recognizer class and command-line prediction
-udr/app.py               Gradio demo
+udr/app.py               web app server (FastAPI): serves udr/web/, /api/catalog and /api/predict
+udr/web/                 the web page: plain HTML, CSS and JavaScript, English and Uzbek, no build step
 udr/telegram_collect.py  download photos and captions from Telegram channels
 udr/telegram_import.py   Telegram Desktop HTML export -> same layout as telegram_collect
 udr/telegram_label.py    captions + model -> weakly-labelled dataset
@@ -213,7 +253,17 @@ udr/telegram_audit.py    per-dish frozen vs fine-tuned accuracy on the checked t
 udr/finetune.py          end-to-end fine-tuning on a GPU (--telegram, --extra)
 udr/extra_data.py        extra training photos from open datasets (CAFSD, TurkishFoods-25, Kaggle folders)
 udr/shrink_images.py     shrink photos in place before GPU training
+udr/calibrate.py         temperature and "unsure" threshold -> models/<model>/calibration.json
+udr/eval_folder.py       score any <folder>/<dish id>/*.jpg folder
+udr/experiments.py       accuracy versus photos per class, t-SNE map
+udr/bot.py               Telegram bot with feedback buttons
 notebooks/udr_train.ipynb  Colab / Kaggle training notebook (scripts/make_notebook.py writes it)
+scripts/                 photo collection (YouTube frames, open-licence web photos, Telegram posters),
+                         Food-101 photos for the unknown-dish check, notebook builder
+shared_data/             the shareable part of the dataset (see docs/DATA.md)
+reports/                 metrics, plots and calibration files of the trained models
+docs/                    project report and data sources
+tests/                   checks for the calibration and bot helpers (python -m pytest tests)
 ```
 
 ## Data licence
