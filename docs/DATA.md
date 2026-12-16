@@ -81,7 +81,8 @@ the channels (`python -m udr.telegram_collect`, see the README), run `python -m 
 and put the two label files into `data/telegram/`. Videos that have been deleted since are skipped.
 On a metered connection, run the YouTube script in a Kaggle kernel with internet on and download only
 the frames (about 25 MB zipped). YouTube may answer `HTTP Error 403` to some videos from cloud
-machines; running the script again retries only the missing frames.
+machines; the script retries failed videos (3 passes, 2 minutes apart, `--passes`), and running it
+again fetches only the frames still missing.
 
 ## Label quality
 
