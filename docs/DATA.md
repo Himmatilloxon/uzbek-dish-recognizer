@@ -93,7 +93,9 @@ by eye; a random sample of 50 found 3 doubtful ones, which were removed.
 The trained models (fine-tuned CLIP ViT-B/32 `finetuned.pt`, 352 MB, and the frozen-backbone head
 `head.pt`) are attached to the GitHub release
 [`model-2026-11-29`](https://github.com/Himmatilloxon/uzbek-dish-recognizer/releases/tag/model-2026-11-29).
-Put them in `models/clip-b32-ft/` and `models/clip-b32/`. Because CAFD is CC BY-NC, the models are for
+Put them in `models/clip-b32-ft/` and `models/clip-b32/`, and copy
+`reports/clip-b32-ft/calibration.json` into `models/clip-b32-ft/` so the "unsure" threshold matches the
+release (see the quick start in the README). Because CAFD is CC BY-NC, the models are for
 non-commercial use only.
 
 Results on the 152 hand-checked Telegram test photos: 75.7 % top-1, 92.1 % top-5. CAFD test: 92.3 %.

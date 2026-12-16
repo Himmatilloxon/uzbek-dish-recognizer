@@ -7,7 +7,7 @@ Semester project for the Deep Learning and Computer Vision courses.
 The system takes a photo of a dish and returns its name in Uzbek, Russian and English, an
 approximate calorie value, the main ingredients and a one-line description of how it is made.
 
-Headline results (all measured, CPU only):
+Headline results of the first, CPU-only phase (frozen backbone, sections 2 to 5):
 
 | What | Result |
 |---|---|
@@ -16,6 +16,11 @@ Headline results (all measured, CPU only):
 | 18 dishes with **no training photos**, 97 hand-checked web photos | **68.0% top-1, 99.0% top-5** |
 | Best fine-tuned CNN reported by the dataset authors (ResNet152) | 88.7% top-1, 98.6% top-5 |
 | Training time of the classifier | about 1 minute on a laptop CPU, after a one-off 30-minute embedding pass |
+
+The second phase (section 11) added hand-checked Telegram photos, photos for ten rare dishes and
+end-to-end fine-tuning on a free Colab GPU. The released model reaches **92.3% top-1 on the CAFD test
+set** and **75.7% top-1 / 92.1% top-5 on 152 hand-checked Telegram photos**, and answers "unsure"
+instead of guessing when its calibrated confidence is below 0.8.
 
 The project was built under two constraints that shaped every design decision:
 
@@ -57,7 +62,8 @@ Properties that matter for modelling:
 
 ### 2.2 Dish catalogue (`udr/dishes.json`)
 
-One entry per dish, 73 in total: 42 CAFD classes plus 31 dishes that have no training images yet.
+One entry per dish, 73 in total: 42 CAFD classes plus 31 dishes that CAFD does not cover and that had
+no training images in the first phase (the released model is trained on 29 of them, section 11).
 The second group covers Uzbek dishes missing from CAFD (dimlama, mastava, moshxo'rda, moshkichiri,
 qozon kabob, tandir kabob, do'lma, tuxum barak, shivit oshi, sumalak, halim) and everyday
 catering-menu dishes (gulyash, kotlet, ganfan, grechka, makaron, borsh, olivye, pizza, burger
@@ -117,8 +123,8 @@ of food. `udr/telegram_label.py` turns posts into a weakly-labelled dataset in f
 Every image gets a row in `data/telegram/review.csv` with its caption, decision and model guess.
 The pipeline was verified on a synthetic channel of eight constructed cases (single dish, menu
 caption with three photos, repost, no dish, caption contradicting the photo, text poster); all
-eight were handled as designed. **No real catering channel has been processed yet**, because the
-channel names have to be supplied in `channels.txt`.
+eight were handled as designed. It was then run on real lunch-delivery channels (public collector and
+Telegram Desktop exports), and a hand check showed that most of its labels were wrong (section 11.1).
 
 Using the model to filter its own future training data can reinforce its mistakes (confirmation
 bias). The mitigations are that the caption, not the model, proposes the label; the model only
@@ -226,17 +232,18 @@ The hidden classes score lower than the real untrained dishes because they are h
 `udr/predict.py`: embed the photo, apply the head, softmax, return the top 5 dishes with catalogue
 information. The same zero-shot food gate used for Telegram filtering produces a warning when the
 photo does not look like food, and a low top probability produces a "low confidence" note. The
-Gradio app (`udr/app.py`) wraps this in a web page.
+web app (`udr/app.py`, page in `udr/web/`) wraps this in a web page. Since the second phase, a temperature and a
+confidence threshold fitted on held-out photos decide when the answer is "unsure" (section 11.4), and
+a Telegram bot (`udr/bot.py`) is a second front end (section 11.5).
 
 ### 3.6 End-to-end fine-tuning (GPU)
 
 `udr/finetune.py` unfreezes the image encoder and trains it with image augmentation
 (random-resized crop, flip, colour jitter, random erasing), AdamW, layer-wise learning-rate decay
 (0.75 per block, so early layers change least) and mixed precision. The classifier again starts
-from the text prototypes. **This script has only been smoke-tested on CPU for one tiny step; it has
-not been run to completion**, because the project machine has no GPU. Running it on Colab or Kaggle
-is the most direct way to raise accuracy further and gives a third point for the frozen versus
-fine-tuned comparison.
+from the text prototypes. In the first phase the script was only smoke-tested on CPU, because the
+project machine has no GPU. It was later run on a free Colab T4 GPU through
+`notebooks/udr_train.ipynb` (8 epochs, about 30 minutes); the results are in section 11.3.
 
 ## 4. Evaluation protocol
 
@@ -387,28 +394,28 @@ when it is written.
 
 - The trained classes come from a Kazakhstan-collected dataset. Uzbek presentation (lagan plates,
   to'y oshi with qazi and quail eggs, tandir somsa) may differ from what the model saw.
-- 31 of 73 dishes are zero-shot only. Their accuracy is supported by a 97-photo check, not a
-  proper test set.
+- Two of the 73 dishes are still zero-shot only. Outside CAFD, the hand-checked test photos per dish
+  are few (0 to 34 Telegram and web photos), so per-dish accuracy for the newer dishes is anecdotal.
 - One label per photo. A lagan with plov, salad and bread gets a single answer. CAFD's sister
   dataset (Central Asian Food Scenes, 21k images with bounding boxes) would support a detector.
-- Softmax confidence is not calibrated, and there is no true "unknown dish" class; an unfamiliar
-  dish is mapped to its nearest known one, sometimes with high confidence.
+- There is no true "unknown dish" class. Temperature scaling and the 0.8 threshold (section 11.4)
+  turn part of the unfamiliar dishes into "unsure" answers, but 30% of 402 Food-101 photos of dishes
+  outside the catalogue still get a confident wrong name.
 - Calorie values are hand-entered typical figures.
 - CAFD's licence is non-commercial, and Telegram photos belong to the channels. The project is fine
   as coursework but could not be released commercially with this data.
 
 ## 8. Next steps, in order of expected benefit
 
-1. **Telegram data.** Fill `channels.txt`, run the collector and labeller, review, retrain.
-   Section 5.2 shows how many photos per dish are needed.
-2. **GPU fine-tuning** with `udr/finetune.py` on Colab.
-3. **Larger backbone.** `--backbone clip-b16` (16 × 16 patches, 196 tokens) is supported by every
+Done in the second phase (section 11): Telegram data with a hand check, GPU fine-tuning, and the
+Telegram bot.
+
+1. **Larger backbone.** `--backbone clip-b16` (16 × 16 patches, 196 tokens) is supported by every
    script and costs roughly four times the embedding time.
-4. **Hierarchical labels.** Predict the dish first (lagman), then the serving style (soup, dry,
+2. **Hierarchical labels.** Predict the dish first (lagman), then the serving style (soup, dry,
    fried), since most errors are between styles of the same dish.
-5. **Multi-dish photos** with a detector trained on Central Asian Food Scenes.
-6. **Verified nutrition data** and portion estimation.
-7. **Telegram bot** front end, so the model can be used from the same app the data came from.
+3. **Multi-dish photos** with a detector trained on Central Asian Food Scenes.
+4. **Verified nutrition data** and portion estimation.
 
 ## 9. Reproducing the results
 
@@ -421,7 +428,11 @@ python -m udr.eval_folder data/extra_eval
 python -m udr.app                      # demo
 ```
 
-Software: Python 3.11, PyTorch 2.15 (CPU), open_clip 4.2, scikit-learn 1.9, Gradio 6.
+The released fine-tuned model comes from `notebooks/udr_train.ipynb` on a Colab or Kaggle GPU (README,
+"Training on a GPU"), followed by `python -m udr.calibrate`. To run the demo without training, use the
+quick start in the README.
+
+Software: Python 3.11, PyTorch 2.15 (CPU), open_clip 4.2, scikit-learn 1.9, FastAPI 0.168.
 
 ## 10. Which parts fit which course
 
@@ -432,6 +443,81 @@ Software: Python 3.11, PyTorch 2.15 (CPU), open_clip 4.2, scikit-learn 1.9, Grad
 | Weight initialisation from text, regularisation towards the prior (3.3) | Embedding-space visualisation with t-SNE (5.4) |
 | Data efficiency / few-shot learning curve (5.2) | Dataset construction from weak labels, near-duplicate removal (2.4) |
 | Optimisation details: AdamW, one-cycle schedule, label smoothing, layer-wise LR decay (3.3, 3.6) | Generalised zero-shot learning and calibration (3.4, 5.5), domain shift (7) |
+
+## 11. Second phase: real photos, fine-tuning, "unsure" answers, bot
+
+Work done after sections 2 to 5, between 2026-11-15 and 2026-12-08. Commands are in the README, data
+sources and licences in [DATA.md](DATA.md).
+
+### 11.1 Hand-checked Telegram labels
+
+The caption labeller (section 2.4) was run on photos from six lunch-delivery channels. These channels
+name the whole day's menu in every caption and often post set lunches, so a hand check on numbered
+contact sheets (`udr/telegram_review.py`) found **61% of the training photos and 52% of the test
+photos wrong or showing no single dish**. 529 photos were kept (377 train, 152 test). The test set is
+split by post and by near-duplicate group, so reposts cannot leak between train and test.
+
+### 11.2 Photos for dishes that CAFD does not cover
+
+- **CAFSD crops and TurkishFoods-25 dolma** (`udr/extra_data.py`): about 19,100 photos cut from the
+  boxes of the Central Asian Food Scenes Dataset, plus the stuffed-pepper and vine-leaf classes as
+  dolma.
+- **Ten rare dishes** (dimlama, mastava, moshxorda, moshkichiri, tandir kabob, tuxum barak, shivit
+  oshi, ganfan, halim, sumalak): 609 photos, 48 to 84 per dish, from 576 YouTube cooking-video frames
+  (150 videos), 19 open-licence web photos and 14 Telegram poster crops, all checked by eye.
+- 1,332 of the 18,506 extra photos were near-copies of CAFD val/test or Telegram test photos and were
+  dropped before splitting.
+
+### 11.3 Fine-tuning results
+
+`udr/finetune.py` on a free Colab T4: CLIP ViT-B/32, 8 epochs, 25,910 training photos, 71 trained
+dishes. The other two, tuxum barak (48 photos, under the 50-photo minimum of `--min-class-images`) and
+perashki, are scored by their text description.
+
+| | Frozen backbone | Fine-tuned, caption labels | Fine-tuned, hand-checked labels + new photos (released) |
+|---|---|---|---|
+| Telegram checked test (152 photos), top-1 / top-5 | 60.5 / 89.5 | 57.9 / 87.5 | **75.7 / 92.1** |
+| CAFD test top-1 | 87.4 | 92.1 | **92.3** |
+| 97 web photos, top-1 | 80.4 | | 79.4 |
+| Extra-data hold-out (3,150 photos), top-1 | | | 90.5 |
+
+- Fine-tuning on the raw caption labels did not help on real Telegram photos (57.9% against 60.5% for
+  the frozen backbone). The hand-checked labels together with the new photos raised it to 75.7%.
+- Fine-tuning adds 5 points on CAFD, where the frozen features were the limit (section 5.4).
+- Fine-tuning pushed the classifier rows of dishes without photos below every trained dish, so at
+  inference those dishes are scored by their text prototypes instead (`udr/predict.py`).
+- The fine-tuned image tower also drifted away from generic prompts such as "a photo of food": 55% of
+  CAFD val food photos scored below 0.5 on the food check, against 3.5% with the pretrained tower. The
+  food check therefore keeps its own copy of the pretrained tower.
+
+### 11.4 Calibrated "unsure" answers
+
+`udr/calibrate.py` fits a temperature on CAFD val (2,735 photos the model was not trained on) and
+picks the lowest confidence threshold at which accepted answers are at least 95% correct, but not
+below 0.8. For the released model the temperature is 0.71, the expected calibration error falls from
+9.9% to 1.8%, and the threshold is 0.80. Answers below it become "unsure", and photos that fail the
+food check become "not food".
+
+Dishes outside the catalogue, measured on 402 Food-101 photos from 67 classes (known dishes: CAFD
+val, food check included):
+
+| Threshold | Unknown dishes wrongly answered | Known dishes answered | Accuracy when answered |
+|---|---|---|---|
+| 0.62 (95% accuracy on known dishes) | 47% | 92% | 95.2% |
+| **0.80 (default)** | 30% | 87% | 96.8% |
+| 0.90 | 21% | 82% | 97.8% |
+| 0.95 | 13% | 76% | 98.7% |
+
+The 0.80 was chosen on these same photos, and Food-101 is mostly Western and East Asian food, so
+real traffic will give other numbers.
+
+### 11.5 Telegram bot
+
+`udr/bot.py` (aiogram): a user sends a photo and gets the dish card with the Uzbek, Russian and
+English name, calories, ingredients and the Uzbek recipe line. "Unsure" answers offer the top 5 to
+pick from. ✅ / ❌ buttons collect feedback: confirmed or corrected photos are saved by dish
+(`_unknown/` for dishes outside the catalogue, `_not_food/` for photos without food) as candidates for
+the next retrain. User ids are stored only as a salted hash, and photos without feedback are not kept.
 
 ## References
 
