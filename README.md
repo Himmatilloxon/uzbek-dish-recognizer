@@ -10,6 +10,11 @@ others) from open datasets, YouTube cooking videos and hand-checked Telegram cha
 other two, tuxum barak (48 photos, under the 50-photo minimum) and perashki, are matched from their
 text description only (zero-shot).
 
+**Try it online:** https://huggingface.co/spaces/uzbek-dish-recognizer/uzbek-dish-recognizer (the model
+runs in your browser; the first visit downloads it, about 170 MB). Model:
+https://huggingface.co/uzbek-dish-recognizer/uzbek-dish-clip. Dataset:
+https://huggingface.co/datasets/uzbek-dish-recognizer/uzbek-dish-data.
+
 Full method and results: [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md).
 Data sources, licences and the shareable part of the dataset: [docs/DATA.md](docs/DATA.md).
 
@@ -50,6 +55,16 @@ cp reports/clip-b32-ft/calibration.json models/clip-b32-ft/
 The first start also downloads the pretrained CLIP weights (about 600 MB) from Hugging Face. To try the
 page on a phone (camera upload included), start it with `--host 0.0.0.0` and open
 `http://<laptop IP>:7860` on a phone in the same Wi-Fi network.
+
+## Online version (static, in-browser)
+
+`python scripts/export_onnx.py --check data/extra_eval` exports both image towers, the head, the
+calibration and the food gate to one int8 ONNX file (models/onnx/udr.onnx, 169 MB; same 79.4 % top-1 on
+the 97 web photos as PyTorch). `python scripts/build_static.py` builds the page into build/static/ in
+"browser" mode (onnxruntime-web, no server); `--local-model` for a local test with
+`python -m http.server -d build/static`, `--deploy` to publish to the Space and the model repo. Free
+Hugging Face Docker Spaces and Render's free plan (512 MB) cannot run the PyTorch server, which needs
+about 1.5 GB of RAM.
 
 ## Run
 
