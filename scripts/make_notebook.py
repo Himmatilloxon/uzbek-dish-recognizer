@@ -153,7 +153,10 @@ if (WORK / "data" / "extra" / "sources.json").exists():
 print(subprocess.run(f"du -ah {OUT} | sort -h | tail -15", shell=True, capture_output=True, text=True).stdout)
 if not KAGGLE:
     shutil.make_archive("/content/udr_out", "zip", OUT)
-    print("Colab: download /content/udr_out.zip from the Files panel")
+    # start the browser download at once: a free Colab VM is deleted soon after the last cell ends
+    from google.colab import files
+    files.download("/content/udr_out.zip")
+    print("Colab: udr_out.zip is downloading; if not, use the Files panel")
 """)
 
 nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
