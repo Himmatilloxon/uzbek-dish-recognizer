@@ -3,15 +3,15 @@
 Takes a photo of a dish and returns its name (Uzbek / Russian / English), approximate calories,
 main ingredients and a one-line description of how it is made.
 
-It recognises 73 dishes. The released model (CLIP ViT-B/32 fine-tuned on a GPU, release
-`model-2026-11-29`) is trained on photos of 71 of them: the 42 classes of the open Central Asian Food
+It recognises 73 dishes. The released model (CLIP ViT-B/16 fine-tuned on a Kaggle GPU, 2026-12-19,
+on the Hugging Face model repo `uzbek-dish-recognizer/uzbek-dish-clip`) is trained on photos of 71 of them: the 42 classes of the open Central Asian Food
 Dataset, plus Uzbek and catering-menu dishes (dimlama, mastava, qozon kabob, gulyash, kotlet and
 others) from open datasets, YouTube cooking videos and hand-checked Telegram channel photos. The
 other two, tuxum barak (48 photos, under the 50-photo minimum) and perashki, are matched from their
 text description only (zero-shot).
 
 **Try it online:** https://huggingface.co/spaces/uzbek-dish-recognizer/uzbek-dish-recognizer (the model
-runs in your browser; the first visit downloads it, about 170 MB). Model:
+runs in your browser; the first visit downloads it, about 190 MB). Model:
 https://huggingface.co/uzbek-dish-recognizer/uzbek-dish-clip. Dataset:
 https://huggingface.co/datasets/uzbek-dish-recognizer/uzbek-dish-data.
 
@@ -41,16 +41,16 @@ Inference runs on an NVIDIA GPU when there is one and on the CPU otherwise, Appl
 ## Quick start with the released model
 
 To try the web demo or the bot without downloading the dataset or training anything, download the
-model files from the GitHub release
-[`model-2026-11-29`](https://github.com/Himmatilloxon/uzbek-dish-recognizer/releases/tag/model-2026-11-29)
-and copy the matching calibration file (`reports/` keeps a copy because `models/` is not in git):
+model files from the Hugging Face model repo (public, no login needed):
 
 ```bash
-gh release download model-2026-11-29 -R Himmatilloxon/uzbek-dish-recognizer -p finetuned.pt -D models/clip-b32-ft
-gh release download model-2026-11-29 -R Himmatilloxon/uzbek-dish-recognizer -p head.pt -D models/clip-b32
-cp reports/clip-b32-ft/calibration.json models/clip-b32-ft/
+hf download uzbek-dish-recognizer/uzbek-dish-clip --include "clip-b16*" --local-dir models
 .venv/bin/python -m udr.app        # http://127.0.0.1:7860
 ```
+
+The app, the bot and `udr.predict` use the best fine-tuned model found in `models/` (B/16, else B/32;
+`--backbone` overrides). The older B/32 model is in the same repo (`--include "clip-b32*"`) and in the
+GitHub release `model-2026-11-29`.
 
 The first start also downloads the pretrained CLIP weights (about 600 MB) from Hugging Face. To try the
 page on a phone (camera upload included), start it with `--host 0.0.0.0` and open
@@ -59,8 +59,9 @@ page on a phone (camera upload included), start it with `--host 0.0.0.0` and ope
 ## Online version (static, in-browser)
 
 `python scripts/export_onnx.py --check data/extra_eval` exports both image towers, the head, the
-calibration and the food gate to one int8 ONNX file (models/onnx/udr.onnx, 169 MB; same 79.4 % top-1 on
-the 97 web photos as PyTorch). `python scripts/build_static.py` builds the page into build/static/ in
+calibration and the food gate to one ONNX file with 8-bit weight-only MatMul quantization
+(models/onnx/udr.onnx, 190 MB; same 85.6 % top-1 on the 97 web photos as PyTorch; dynamic int8, which
+also quantizes activations, dropped B/16 to 58 %). `python scripts/build_static.py` builds the page into build/static/ in
 "browser" mode (onnxruntime-web, no server); `--local-model` for a local test with
 `python -m http.server -d build/static`, `--deploy` to publish to the Space and the model repo. Free
 Hugging Face Docker Spaces and Render's free plan (512 MB) cannot run the PyTorch server, which needs
@@ -80,9 +81,9 @@ comes from the GPU notebook (see "Training on a GPU").
 | 4. Recognise a photo | `python -m udr.predict photo.jpg` | 2 s |
 | 5. Web app | `python -m udr.app` then open http://127.0.0.1:7860 | |
 
-Measured results of the released fine-tuned model: 92.3 % top-1 on the CAFD test set, 75.7 % top-1 /
-92.1 % top-5 on 152 hand-checked Telegram photos and 79.4 % top-1 on 97 web photos of 18 dishes that
-CAFD does not cover. The frozen-backbone model from steps 1 to 3 reaches 87.4 % on the CAFD test set.
+Measured results of the released fine-tuned model (B/16): 93.2 % top-1 on the CAFD test set, 82.9 % top-1 /
+98.0 % top-5 on 152 hand-checked Telegram photos and 85.6 % top-1 / 100 % top-5 on 97 web photos of 18
+dishes that CAFD does not cover (B/32: 92.3, 75.7 / 92.1 and 79.4 / 95.9). The frozen-backbone model from steps 1 to 3 reaches 87.4 % on the CAFD test set.
 Both are compared in "Training on a GPU" below.
 
 Extra evaluation commands:
@@ -245,6 +246,21 @@ dishes (clip-b32, 8 epochs, 71 trained dishes), scored on the 152 hand-checked T
 | Telegram checked test, top-1 / top-5 | 60.5 / 89.5 % | 57.9 / 87.5 % | 75.7 / 92.1 % |
 | CAFD test top-1 | 87.4 % | 92.1 % | 92.3 % |
 | 97 web photos, top-1 | 80.4 % | | 79.4 % |
+
+Fourth run (2026-12-19): the same data and recipe with the larger CLIP ViT-B/16 backbone, 10 epochs,
+on Kaggle (T4 x2, 87 min; the notebook now downloads the Telegram and rare-dish photos from the Hugging
+Face dataset). Same test photos:
+
+| | B/32 (third run) | **B/16 (released)** |
+|---|---|---|
+| Telegram checked test (152), top-1 / top-5 | 75.7 / 92.1 % | **82.9 / 98.0 %** |
+| CAFD test top-1 | 92.3 % | **93.2 %** |
+| 97 web photos, top-1 / top-5 | 79.4 / 95.9 % | **85.6 / 100 %** |
+| CAFD val answered at the 0.80 threshold / correct when answered | 87 / 96.8 % | 91 / 97.0 % |
+
+Cheaper tricks were measured first on the B/32 model (`scripts/eval_ensemble.py`): averaging with a
+mirrored copy of the photo and blending with the frozen-backbone head gained 0.4 points on CAFD and
+5 on the web photos but lost 2.7 on the Telegram photos, so neither is used.
 
 1,332 of the 18,506 extra photos were near-copies of CAFD val/test or Telegram hold-out photos and
 were dropped before splitting. Data sources and licences: `reports/Food image datasets for Uzbek dishes.md`.

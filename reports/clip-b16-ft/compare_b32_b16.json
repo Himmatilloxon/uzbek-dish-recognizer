@@ -1,0 +1,8 @@
+{
+ "date": "2026-12-19",
+ "note": "argmax of the calibrated model, scored with the same photos for both backbones",
+ "telegram_checked_holdout_152": {"clip-b32": {"top1": 75.7, "top5": 92.1}, "clip-b16": {"top1": 82.9, "top5": 98.0}},
+ "web_extra_eval_97": {"clip-b32": {"top1": 79.4, "top5": 95.9}, "clip-b16": {"top1": 85.6, "top5": 100.0}},
+ "cafd_test_2698": {"clip-b32": {"top1": 92.33}, "clip-b16": {"top1": 93.18}},
+ "onnx_browser_web_97_top1": {"fp32": 85.6, "dynamic_int8": 57.7, "dynamic_int8_per_channel": 60.8, "weight_only_8bit": 85.6}
+}

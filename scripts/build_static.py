@@ -28,7 +28,10 @@ if OUT.exists():
     shutil.rmtree(OUT)
 shutil.copytree(ROOT / "udr" / "web", OUT)
 shutil.copy2(ONNX / "catalog.json", OUT / "catalog.json")
-model_url = "udr.onnx" if args.local_model else HUB_MODEL_URL
+import hashlib
+digest = hashlib.sha256((ONNX / "udr.onnx").read_bytes()).hexdigest()[:12]
+# the fingerprint makes browsers that cached an older model (Cache API, keyed by URL) fetch the new one
+model_url = f"udr.onnx?v={digest}" if args.local_model else f"{HUB_MODEL_URL}?v={digest}"
 if args.local_model:
     shutil.copy2(ONNX / "udr.onnx", OUT / "udr.onnx")
 html = (OUT / "index.html").read_text(encoding="utf-8")

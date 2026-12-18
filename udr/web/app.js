@@ -4,7 +4,7 @@
 // onnxruntime-web and photos never leave the device. Otherwise the page talks to python -m udr.app.
 const BROWSER_MODE = document.documentElement.dataset.mode === "browser";
 const MODEL_URL = document.documentElement.dataset.model || "udr.onnx";
-const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js";
+const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.0/dist/ort.min.js";
 
 const STRINGS = {
   en: {
@@ -398,7 +398,12 @@ function getSession() {
       if (!window.ort) await loadScript(ORT_URL);
       ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 1);
       // keep the 170 MB model in the Cache API so later visits start at once, even offline
-      const cache = "caches" in window ? await caches.open("udr-model-v1").catch(() => null) : null;
+      const cache = "caches" in window ? await caches.open("udr-model").catch(() => null) : null;
+      if (cache) {  // drop older models (their URLs carry another ?v= fingerprint) and old cache names
+        const current = new URL(MODEL_URL, location.href).href;
+        for (const req of await cache.keys().catch(() => [])) if (req.url !== current) cache.delete(req);
+        ["udr-model-v1", "udr-model-v2"].forEach((name) => caches.delete(name).catch(() => {}));
+      }
       let response = cache && (await cache.match(MODEL_URL));
       if (!response) {
         response = await fetch(MODEL_URL).catch(() => null);

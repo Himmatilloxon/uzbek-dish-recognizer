@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
-from .common import DEFAULT_BACKBONE
+from .common import released_backbone, DEFAULT_BACKBONE
 from .predict import Recognizer
 
 WEB_DIR = Path(__file__).parent / "web"
@@ -76,7 +76,7 @@ def build(rec: Recognizer) -> FastAPI:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--backbone", default=DEFAULT_BACKBONE)
+    ap.add_argument("--backbone", default=released_backbone())
     ap.add_argument("--frozen", action="store_true", help="use the frozen-backbone head even if a fine-tuned model exists")
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 makes the page reachable from other devices on the network")
     ap.add_argument("--port", type=int, default=7860)

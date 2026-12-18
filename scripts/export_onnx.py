@@ -22,6 +22,7 @@ import torch.nn.functional as F
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from udr.common import released_backbone, DEFAULT_BACKBONE  # noqa: E402
 from udr.predict import FOOD_PROMPTS, FOOD_THRESHOLD, Recognizer  # noqa: E402
 
 OUT = ROOT / "models" / "onnx"
@@ -63,9 +64,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", nargs="*", type=Path, default=None, help="folders laid out as <dish id>/*.jpg")
     ap.add_argument("--no-quantize", action="store_true")
+    ap.add_argument("--bits", type=int, default=8, help="weight-only MatMul quantization (4 or 8); 0 = dynamic int8")
+    ap.add_argument("--backbone", default=released_backbone())
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    rec = Recognizer()
+    rec = Recognizer(args.backbone)
     rec.model.cpu(), rec.gate_visual.cpu() if rec.gate_visual is not None else None
     full = Full(rec).eval()
     fp32 = OUT / "udr_fp32.onnx"
@@ -74,6 +77,15 @@ def main():
     final = OUT / "udr.onnx"
     if args.no_quantize:
         fp32.replace(final)
+    elif args.bits:
+        # weight-only: activations stay float. Dynamic int8 (activations too) cost B/16 25 points of top-1.
+        import onnx
+        from onnxruntime.quantization.matmul_nbits_quantizer import DefaultWeightOnlyQuantConfig, MatMulNBitsQuantizer
+        q = MatMulNBitsQuantizer(onnx.load(str(fp32)), algo_config=DefaultWeightOnlyQuantConfig(
+            block_size=32, is_symmetric=True, bits=args.bits))
+        q.process()
+        q.model.save_model_to_file(str(final), use_external_data_format=False)
+        fp32.unlink()
     else:
         from onnxruntime.quantization import QuantType, quantize_dynamic
         quantize_dynamic(fp32, final, weight_type=QuantType.QUInt8)

@@ -21,7 +21,8 @@ BACKBONES = {
     "clip-b16": ("ViT-B-16", "laion2b_s34b_b88k"),
     "siglip-b16": ("ViT-B-16-SigLIP", "webli"),
 }
-DEFAULT_BACKBONE = "clip-b32"
+DEFAULT_BACKBONE = "clip-b32"  # training scripts; the app uses released_backbone()
+RELEASED_BACKBONES = ("clip-b16", "clip-b32")  # best first: CLIP ViT-B/16 fine-tuned on Kaggle, 2026-12-19
 
 PROMPT_TEMPLATES = [
     "a photo of {}, a type of food.",
@@ -61,6 +62,14 @@ def load_dishes() -> list[Dish]:
     ids = [d.id for d in dishes]
     assert len(ids) == len(set(ids)), "duplicate dish ids in dishes.json"
     return dishes
+
+
+def released_backbone() -> str:
+    """The best backbone with a fine-tuned model in models/ (app, bot, predict, calibrate, export)."""
+    for b in RELEASED_BACKBONES:
+        if (MODELS_DIR / f"{b}-ft" / "finetuned.pt").exists():
+            return b
+    return DEFAULT_BACKBONE
 
 
 def load_backbone(name: str = DEFAULT_BACKBONE):

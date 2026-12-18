@@ -519,6 +519,22 @@ pick from. ✅ / ❌ buttons collect feedback: confirmed or corrected photos are
 (`_unknown/` for dishes outside the catalogue, `_not_food/` for photos without food) as candidates for
 the next retrain. User ids are stored only as a salted hash, and photos without feedback are not kept.
 
+### 11.6 Larger backbone (released 2026-12-19)
+
+The same data and recipe with CLIP ViT-B/16 (16 x 16 patches) instead of B/32, 10 epochs on a Kaggle
+T4 x2 (87 minutes). Same test photos for both:
+
+| | B/32 | **B/16** |
+|---|---|---|
+| Telegram checked test (152), top-1 / top-5 | 75.7 / 92.1 | **82.9 / 98.0** |
+| CAFD test (2,698), top-1 | 92.3 | **93.2** |
+| 97 web photos, top-1 / top-5 | 79.4 / 95.9 | **85.6 / 100** |
+
+Test-time tricks on B/32 (mirror averaging, blending with the frozen head) were measured first and
+rejected: +0.4 on CAFD and +5 on web photos, but -2.7 on the Telegram photos. For the in-browser demo
+the model is exported to ONNX; dynamic int8 quantization cost B/16 25 points (85.6 -> 57.7 on the web
+photos) while 8-bit weight-only MatMul quantization keeps PyTorch's accuracy at 190 MB.
+
 ## References
 
 - Karabay, Bolatov, Varol, Chan. A Central Asian Food Dataset for Personalized Dietary Interventions. *Nutrients* 15(7), 1728, 2023.

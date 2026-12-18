@@ -23,7 +23,6 @@ from udr.common import CAFD_DIR, MODELS_DIR, list_images  # noqa: E402
 from udr.predict import Recognizer  # noqa: E402
 from udr.train import Head  # noqa: E402
 
-CACHE = ROOT / "data" / "features" / "eval_cache.pt"
 
 
 def sets(ids: list[str]) -> dict[str, list[tuple[Path, int]]]:
@@ -58,8 +57,14 @@ def embed_all(rec: Recognizer, items, bs=32):
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--backbone", default="clip-b32")
+    args = ap.parse_args()
     torch.set_num_threads(8)
-    rec = Recognizer()
+    rec = Recognizer(args.backbone)
+    suffix = "" if args.backbone == "clip-b32" else "_" + args.backbone
+    CACHE = ROOT / "data" / "features" / f"eval_cache{suffix}.pt"
     ids = [d.id for d in rec.dishes]
     data = sets(ids)
     cache = torch.load(CACHE) if CACHE.exists() else {}
@@ -70,7 +75,7 @@ def main():
             torch.save(cache, CACHE)
 
     # frozen head, reordered to the fine-tuned model's dish order; untrained rows use text prototypes
-    ck = torch.load(MODELS_DIR / "clip-b32" / "head.pt", map_location="cpu")
+    ck = torch.load(MODELS_DIR / args.backbone / "head.pt", map_location="cpu")
     fh = Head(torch.zeros_like(ck["state"]["weight"]), 1.0)
     fh.load_state_dict(ck["state"])
     order = [ck["dish_ids"].index(i) for i in ids]
@@ -108,7 +113,7 @@ def main():
              acc(cache["web"], f, w)]
         result[label] = r
         print(f"{label:28s}{r[0]:16.1f}{r[1]:10.1f}/{r[2]:4.1f}{r[3]:16.1f}")
-    (ROOT / "reports" / "clip-b32-ft" / "ensemble_eval.json").write_text(
+    (ROOT / "reports" / f"{args.backbone}-ft" / "ensemble_eval.json").write_text(
         json.dumps({"chosen": {"flip": best[1], "weight": best[2]}, "rows": result,
                     "n": {k: len(v["y"]) for k, v in cache.items()}}, indent=1), encoding="utf-8")
 
