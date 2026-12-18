@@ -80,7 +80,7 @@ def build_cafsd(ids: set, args) -> dict:
     path = args.cache / "CAFSD.zip"
     if not path.exists():
         tmp = path.with_suffix(".part")
-        subprocess.run(["wget", "-q", "--show-progress", "--progress=dot:giga", "-c", "-O", str(tmp), CAFSD_ZIP], check=True)
+        subprocess.run(["wget", "-q", "-c", "-O", str(tmp), CAFSD_ZIP], check=True)
         tmp.rename(path)
     z = zipfile.ZipFile(path)
     members = z.namelist()
