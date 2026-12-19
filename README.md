@@ -16,6 +16,7 @@ https://huggingface.co/uzbek-dish-recognizer/uzbek-dish-clip. Dataset:
 https://huggingface.co/datasets/uzbek-dish-recognizer/uzbek-dish-data.
 
 Four-page course report (research-paper style): [docs/paper/paper.pdf](docs/paper/paper.pdf).
+All experimental results, with the file behind each number: [RESULTS.md](RESULTS.md).
 Full method and results: [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md).
 Data sources, licences and the shareable part of the dataset: [docs/DATA.md](docs/DATA.md).
 
