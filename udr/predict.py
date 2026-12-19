@@ -12,7 +12,7 @@ from pathlib import Path
 import torch
 from PIL import Image
 
-from .common import DEFAULT_BACKBONE, MODELS_DIR, Dish, load_backbone, load_dishes, text_prototypes
+from .common import released_backbone, DEFAULT_BACKBONE, MODELS_DIR, Dish, load_backbone, load_dishes, text_prototypes
 from .train import Head
 
 NOT_FOOD_PROMPTS = [
@@ -40,8 +40,9 @@ class Recognizer:
     frozen-backbone head models/<backbone>/head.pt (udr.train). head_path forces a frozen-backbone head.
     calibrated=True applies the temperature and "unsure" threshold from calibration.json (udr.calibrate)."""
 
-    def __init__(self, backbone: str = DEFAULT_BACKBONE, head_path: Path | None = None, finetuned: bool | None = None,
+    def __init__(self, backbone: str | None = None, head_path: Path | None = None, finetuned: bool | None = None,
                  calibrated: bool = True):
+        backbone = backbone or released_backbone()
         self.backbone = backbone
         self.model, self.preprocess, tokenizer = load_backbone(backbone)
         if finetuned is None:
@@ -129,7 +130,7 @@ class Recognizer:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("images", nargs="+", type=Path)
-    ap.add_argument("--backbone", default=DEFAULT_BACKBONE)
+    ap.add_argument("--backbone", default=released_backbone())
     ap.add_argument("--frozen", action="store_true", help="use the frozen-backbone head even if a fine-tuned model exists")
     args = ap.parse_args()
     rec = Recognizer(args.backbone, finetuned=False if args.frozen else None)

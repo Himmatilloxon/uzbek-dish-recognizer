@@ -27,7 +27,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from PIL import Image
 
-from .common import DATA, DEFAULT_BACKBONE, Dish
+from .common import released_backbone, DATA, DEFAULT_BACKBONE, Dish
 from .predict import Recognizer
 
 FEEDBACK_DIR = DATA / "bot_feedback"
@@ -232,7 +232,7 @@ async def run(token: str, rec: Recognizer):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--backbone", default=DEFAULT_BACKBONE)
+    ap.add_argument("--backbone", default=released_backbone())
     ap.add_argument("--frozen", action="store_true", help="use the frozen-backbone head even if a fine-tuned model exists")
     args = ap.parse_args()
     token = os.environ.get("TG_BOT_TOKEN")

@@ -1,0 +1,16 @@
+{
+ "telegram": {
+  "n": 152,
+  "top1": 82.9,
+  "top5": 98.0,
+  "answered": 67.1,
+  "accuracy_when_answered": 96.1
+ },
+ "web": {
+  "n": 97,
+  "top1": 85.6,
+  "top5": 100.0,
+  "answered": 81.4,
+  "accuracy_when_answered": 92.4
+ }
+}

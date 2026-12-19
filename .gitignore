@@ -8,3 +8,4 @@ models/
 .claude/
 # contact sheets of private Telegram photos
 reports/telegram_audit/
+build/

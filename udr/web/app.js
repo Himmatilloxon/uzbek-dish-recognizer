@@ -1,5 +1,11 @@
 "use strict";
 
+// "browser" mode (static hosting, set by scripts/build_static.py): the model runs in this page with
+// onnxruntime-web and photos never leave the device. Otherwise the page talks to python -m udr.app.
+const BROWSER_MODE = document.documentElement.dataset.mode === "browser";
+const MODEL_URL = document.documentElement.dataset.model || "udr.onnx";
+const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.0/dist/ort.min.js";
+
 const STRINGS = {
   en: {
     "skip": "Skip to content",
@@ -13,6 +19,7 @@ const STRINGS = {
     "plate.drop": "Drop a photo here",
     "plate.hint": "or click to choose one. Pasting with {key} works too.",
     "plate.busy": "Looking at your photo…",
+    "plate.loading": "Loading the model (first time only)…",
     "result.sure": "{p}% confident",
     "result.unsure.title": "Not sure about this photo",
     "result.unsure.body": "It may show a dish the app doesn't know, or several dishes at once. The closest match is below.",
@@ -35,7 +42,7 @@ const STRINGS = {
     "error.server.title": "The recognizer couldn't process this photo",
     "error.server.body": "Try again, or use another photo.",
     "error.offline.title": "Can't reach the recognizer",
-    "error.offline.body": "Check that python -m udr.app is still running, then reload this page.",
+    "error.offline.body": BROWSER_MODE ? "Check your internet connection, then reload this page." : "Check that python -m udr.app is still running, then reload this page.",
     "how.title": "How it works",
     "how.1.title": "You add a photo",
     "how.1.body": "It's resized in your browser and sent only to the computer running this app. Nothing is saved.",
@@ -66,6 +73,7 @@ const STRINGS = {
     "plate.drop": "Rasmni shu yerga tashlang",
     "plate.hint": "yoki bosib tanlang. {key} bilan qo'yish ham mumkin.",
     "plate.busy": "Rasm tekshirilmoqda…",
+    "plate.loading": "Model yuklanmoqda (faqat bir marta)…",
     "result.sure": "{p}% ishonch",
     "result.unsure.title": "Bu rasmga ishonchim komil emas",
     "result.unsure.body": "Rasmda ro'yxatda yo'q taom yoki bir nechta taom bo'lishi mumkin. Eng yaqin variant quyida.",
@@ -88,7 +96,7 @@ const STRINGS = {
     "error.server.title": "Bu rasmni qayta ishlab bo'lmadi",
     "error.server.body": "Qayta urinib ko'ring yoki boshqa rasm yuklang.",
     "error.offline.title": "Aniqlovchi bilan aloqa yo'q",
-    "error.offline.body": "python -m udr.app ishlab turganini tekshiring va sahifani yangilang.",
+    "error.offline.body": BROWSER_MODE ? "Internet aloqasini tekshiring va sahifani yangilang." : "python -m udr.app ishlab turganini tekshiring va sahifani yangilang.",
     "how.title": "Qanday ishlaydi",
     "how.1.title": "Siz rasm yuklaysiz",
     "how.1.body": "Rasm brauzeringizda kichraytiriladi va faqat ilova ishlayotgan kompyuterga yuboriladi. Hech narsa saqlanmaydi.",
@@ -332,6 +340,21 @@ async function recognize(file) {
   const blob = await prepare(file);
   if (run !== state.run) return;
   setPhoto(blob);
+  if (BROWSER_MODE) {
+    let result;
+    try {
+      result = await predictInBrowser(blob, run);
+    } catch (err) {
+      console.error(err);
+      if (run === state.run) fail(err && err.code === "offline" ? "offline" : "server");
+      return;
+    }
+    if (run !== state.run) return;
+    Object.assign(state, { result, error: null, selected: result.top[0].id, showAnyway: false });
+    setPlate("done");
+    renderResult("heading");
+    return;
+  }
   let response;
   try {
     response = await fetch("/api/predict", {
@@ -354,6 +377,86 @@ async function recognize(file) {
   Object.assign(state, { result, error: null, selected: result.top[0].id, showAnyway: false });
   setPlate("done");
   renderResult("heading");
+}
+
+/* ---------- in-browser inference (static hosting) ---------- */
+let sessionPromise = null;
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(Object.assign(new Error("script"), { code: "offline" }));
+    document.head.append(s);
+  });
+}
+
+function getSession() {
+  if (!sessionPromise) {
+    sessionPromise = (async () => {
+      if (!window.ort) await loadScript(ORT_URL);
+      ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 1);
+      // keep the 170 MB model in the Cache API so later visits start at once, even offline
+      const cache = "caches" in window ? await caches.open("udr-model").catch(() => null) : null;
+      if (cache) {  // drop older models (their URLs carry another ?v= fingerprint) and old cache names
+        const current = new URL(MODEL_URL, location.href).href;
+        for (const req of await cache.keys().catch(() => [])) if (req.url !== current) cache.delete(req);
+        ["udr-model-v1", "udr-model-v2"].forEach((name) => caches.delete(name).catch(() => {}));
+      }
+      let response = cache && (await cache.match(MODEL_URL));
+      if (!response) {
+        response = await fetch(MODEL_URL).catch(() => null);
+        if (!response || !response.ok) throw Object.assign(new Error("model"), { code: "offline" });
+        if (cache) await cache.put(MODEL_URL, response.clone()).catch(() => {});
+      }
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
+    })();
+    sessionPromise.catch(() => { sessionPromise = null; });
+  }
+  return sessionPromise;
+}
+
+/* Same steps as open_clip's preprocessing: center square crop, 224 px, CLIP mean/std, CHW float32. */
+async function toTensor(blob) {
+  const { input: size, mean, std } = state.catalog.model;
+  const bitmap = await createImageBitmap(blob);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+  bitmap.close();
+  const rgba = ctx.getImageData(0, 0, size, size).data;
+  const plane = size * size;
+  const out = new Float32Array(3 * plane);
+  for (let i = 0; i < plane; i++) {
+    for (let c = 0; c < 3; c++) out[c * plane + i] = (rgba[i * 4 + c] / 255 - mean[c]) / std[c];
+  }
+  return new ort.Tensor("float32", out, [1, 3, size, size]);
+}
+
+async function predictInBrowser(blob, run) {
+  const busy = plate.querySelector(".plate__busy");
+  if (!sessionPromise && busy) busy.textContent = t("plate.loading");
+  let session;
+  try {
+    session = await getSession();
+  } finally {
+    if (busy) busy.textContent = t("plate.busy");
+  }
+  if (run !== state.run) return null;
+  const output = await session.run({ pixels: await toTensor(blob) });
+  const probs = output.probs.data;
+  const food = output.food.data[0];
+  const { threshold, food_threshold: foodThreshold } = state.catalog.model;
+  const top = Array.from(probs, (p, i) => ({ id: state.catalog.dishes[i].id, p }))
+    .sort((a, b) => b.p - a.p).slice(0, 5);
+  const verdict = food < foodThreshold ? "not_food" : top[0].p < threshold ? "unsure" : "ok";
+  return { verdict, food_probability: food, top };
 }
 
 function fail(code) {
@@ -453,7 +556,7 @@ async function init() {
   buildRim();
   bindEvents();
   try {
-    const response = await fetch("/api/catalog");
+    const response = await fetch(BROWSER_MODE ? "catalog.json" : "/api/catalog");
     if (!response.ok) throw new Error(String(response.status));
     state.catalog = await response.json();
   } catch {

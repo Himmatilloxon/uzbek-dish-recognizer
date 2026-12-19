@@ -3,6 +3,15 @@
 This page lists every source of photos behind the model (73 dishes, 71 trained on photos), what we can
 share directly, and how to rebuild what we cannot share. Numbers are as of 2026-11-29.
 
+**All our data in one place (since 2026-12-18):** the public Hugging Face dataset
+https://huggingface.co/datasets/uzbek-dish-recognizer/uzbek-dish-data. It holds the hand-checked photos
+ready to train (`train_ready/`, Parquet, 986 train / 249 test, browsable in the Dataset Viewer and
+loadable with `load_dataset("uzbek-dish-recognizer/uzbek-dish-data")`) and the raw archive: the full
+Telegram channel exports (Dec 2026), our Nov 2026 Telegram collection, YouTube frames, web photos and
+CLIP features. Teammates with write access add new data under `youtube_team/`. The table below says
+how each source was shared before this; the Telegram photos and YouTube frames remain the property of
+their owners and are there for non-commercial research and teaching only.
+
 ## In short
 
 | Part | Photos | Shared here as | Licence |

@@ -27,7 +27,7 @@ from pathlib import Path
 import torch
 from PIL import Image
 
-from .common import CAFD_DIR, DEFAULT_BACKBONE, IMAGE_EXTS, REPORTS_DIR, ROOT, list_images
+from .common import released_backbone, CAFD_DIR, DEFAULT_BACKBONE, IMAGE_EXTS, REPORTS_DIR, ROOT, list_images
 from .predict import Recognizer, calibration_path
 
 # 402 Food-101 photos of dishes outside the catalogue, fine-tuned clip-b32: 47 % got a confident (wrong)
@@ -93,7 +93,7 @@ def pick_threshold(conf: torch.Tensor, correct: torch.Tensor, target: float) -> 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--backbone", default=DEFAULT_BACKBONE)
+    ap.add_argument("--backbone", default=released_backbone())
     ap.add_argument("--frozen", action="store_true", help="calibrate the frozen-backbone head even if a fine-tuned model exists")
     ap.add_argument("--folder", type=Path, action="append", default=[],
                     help="extra labelled folder <root>/<dish id>/*.jpg, not used in training (repeatable)")

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recognizing Uzbek Dishes in Real-World Photos</title>
+<!-- Build the PDF with: python scripts/build_paper.py  (headless Chrome, A4, two columns) -->
+<style>
+  @page { size: A4; margin: 15mm 14mm 15mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 9.6pt; line-height: 1.28; color: #111; margin: 0; }
+  header { text-align: center; margin-bottom: 8pt; }
+  h1 { font-size: 15.5pt; line-height: 1.2; margin: 0 0 5pt; font-weight: bold; }
+  .authors { font-size: 10pt; margin-bottom: 1pt; }
+  .affil { font-size: 8.6pt; color: #333; }
+  .abstract { margin: 8pt 6mm 9pt; font-size: 8.9pt; text-align: justify; }
+  .abstract b { font-style: normal; }
+  main { column-count: 2; column-gap: 6mm; text-align: justify; hyphens: auto; }
+  h2 { font-size: 10.4pt; margin: 7pt 0 3pt; break-after: avoid; }
+  h3 { font-size: 9.6pt; font-style: italic; font-weight: normal; margin: 5pt 0 2pt; break-after: avoid; }
+  p { margin: 0 0 4pt; }
+  ul { margin: 0 0 4pt; padding-left: 12pt; }
+  li { margin: 0 0 1.5pt; }
+  figure { margin: 4pt 0 6pt; break-inside: avoid; text-align: center; }
+  figure img { width: 100%; }
+  figure.wide { column-span: all; }
+  figcaption { font-size: 8pt; text-align: justify; margin-top: 2pt; line-height: 1.22; }
+  table { border-collapse: collapse; width: 100%; font-size: 7.9pt; margin: 2pt 0 2pt; break-inside: avoid; }
+  th, td { padding: 1.2pt 3pt; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { border-top: 1pt solid #111; border-bottom: 0.6pt solid #111; font-weight: bold; }
+  tbody tr:last-child td { border-bottom: 1pt solid #111; }
+  .tcap { font-size: 8pt; margin: 5pt 0 1pt; text-align: justify; break-after: avoid; }
+  .tab { break-inside: avoid; margin-bottom: 5pt; }
+  .refs { font-size: 7.7pt; line-height: 1.2; text-align: left; }
+  .left { text-align: left; }
+  td.nw, th.nw { white-space: nowrap; }
+  .diagram { width: 100%; height: auto; }
+  .refs p { margin: 0 0 2pt; padding-left: 12pt; text-indent: -12pt; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; }
+  a { color: #111; text-decoration: none; }
+  b.k { font-weight: bold; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Recognizing Uzbek Dishes in Real-World Photos:<br>A Self-Collected Dataset and a Fine-Tuned CLIP Encoder</h1>
+  <div class="authors">Ximmatilloxon Musayev (230006), Diyorbek Umaraliyev (230002), Kamronbek Mamaroziqov (230013)</div>
+  <div class="affil">New Uzbekistan University · Computer Vision course project, 2026</div>
+</header>
+
+<div class="abstract"><b>Abstract.</b> We build a recognizer that takes a phone photo of a dish and returns one of 73
+Uzbek and Central Asian dishes, with calories, ingredients and a recipe line. Public food datasets cover only
+42 of these dishes and contain few photos of how food is actually served and posted locally. We therefore
+collected our own data: photos and captions from six Uzbek lunch-delivery Telegram channels, labelled from
+their captions and then checked by hand (61% of the automatic labels were wrong), 576 frames from 150
+cooking videos for ten dishes that no dataset covers, and a fixed, hand-checked test set of 152 real
+Telegram photos. We fine-tune a CLIP ViT-B/16 image encoder whose classifier is initialised from text
+embeddings, keep text-only (zero-shot) scores for dishes without photos, and calibrate an
+&ldquo;unsure&rdquo; answer. On our Telegram test set the model reaches 82.9% top-1 and 98.0% top-5 accuracy
+(a frozen encoder: 60.5 / 89.5), 85.6% top-1 on 97 web photos of dishes outside the public dataset, and
+93.2% on the public CAFD test set. Hand-checking the labels was worth more than any change of model before
+it, and the larger backbone added a further 7.2 points. The model runs entirely in the browser (190 MB,
+8-bit weights). Data, model and demo are public.</div>
+
+<main>
+<h2>1. Introduction</h2>
+<p>Food recognition is a standard fine-grained vision task [1], but published datasets are dominated by
+Western and East Asian cuisine. For Uzbek food the only sizeable labelled set is the Central Asian Food
+Dataset (CAFD) [2], with 42 classes photographed mostly in good light. Everyday Uzbek dishes such as
+<i>dimlama</i>, <i>mastava</i>, <i>moshxorda</i> or <i>sumalak</i> are missing, and the photos people
+actually take (a plastic lunch box, a menu poster, a phone photo of a table) look different from curated
+dataset images. Our task is therefore: <b class="k">given a single photo, name the dish among 73
+catalogue dishes, or say that the model is unsure</b>, and be accurate on real local photos, not only on
+the public benchmark.</p>
+<p>Our contributions are: (i) a self-collected, hand-checked dataset of real Uzbek dish photos from
+Telegram channels and cooking videos, with a fixed test set; (ii) a training recipe that combines public
+and collected data, keeps text-only classifiers for dishes without photos and calibrates an unsure
+answer; (iii) controlled experiments showing what helped (hand-checked labels, a larger backbone) and what
+did not (noisy caption labels, test-time ensembling, activation quantization); (iv) a public in-browser
+demo, model and dataset.</p>
+
+<figure>
+  <img src="fig_examples.jpg" alt="Four example photos: mastava, moshkichiri, shivit oshi, sumalak">
+  <figcaption><b>Figure 1.</b> Four of the dishes that no public dataset covers (left to right: mastava,
+  moshkichiri, shivit oshi, sumalak). Openly licensed photos from Wikimedia Commons by J. Nurkulov
+  (CC BY-SA 4.0), Behruznurullayevv (CC0), Miss Kamola (CC BY-SA 4.0) and Redhatstudiophotography
+  (CC BY-SA 4.0); our Telegram and video photos belong to their authors and are not reproduced here.</figcaption>
+</figure>
+
+<h2>2. Related Work</h2>
+<p><b class="k">Food datasets.</b> Food-101 [1] established food recognition as fine-grained
+classification; regional datasets followed. CAFD [2] provides 16,402 photos of 42 Central Asian dishes,
+and the Central Asian Food Scenes Dataset (CAFSD) [3] adds 21,306 scene photos with bounding boxes. Both
+are from the same group and are our main public sources. <b class="k">Vision-language models.</b> CLIP
+[4] learns image and text encoders jointly; OpenCLIP models trained on LAION-2B [5, 6] give strong
+zero-shot classifiers from class names alone. <b class="k">Fine-tuning.</b> Fine-tuning a pretrained
+encoder can distort its features [7]; common remedies are small, layer-wise decayed learning rates [8] and
+initialising the head from text prototypes, which we use. <b class="k">Calibration and rejection.</b>
+Temperature scaling [9] fixes over-confident softmax scores with one parameter fitted on held-out data; a
+threshold on the calibrated maximum probability is the standard baseline for rejecting inputs outside the
+known classes [11]. <b class="k">Data quality.</b> Labels mined from web text are noisy, and deep networks
+fit noisy labels easily [12]; our caption-labelled Telegram data is such a case.</p>
+
+<h2>3. Dataset</h2>
+<p><b class="k">Catalogue.</b> We wrote a catalogue of 73 dishes (Uzbek, Russian and English names,
+calories per 100 g and per typical portion, main ingredients, a one-line recipe and search keywords): the
+42 CAFD classes plus 31 dishes common on Uzbek tables and catering menus.</p>
+<p><b class="k">Telegram channels (collected).</b> Lunch-delivery businesses post daily menus with a photo
+and a caption that names the dishes. We downloaded the photos and captions of six public channels
+(about 30,000 photos) and labelled automatically the 1,065 photos whose caption named exactly one
+catalogue dish that an earlier model also ranked among its top ten. A hand check of every one of them showed that most automatic labels were wrong: the
+caption names a set lunch but the photo shows another dish, several dishes, a poster or people. Of 809
+training photos 377 kept a label (432 dropped or relabelled); of 256 photos set aside before any training,
+152 show one recognizable dish and form our <b class="k">fixed Telegram test set</b>. The split is by post
+and near-duplicates (cosine similarity &gt; 0.9) stay on one side, since channels repost the same plate.</p>
+<p><b class="k">Cooking videos (collected).</b> No labelled photos exist for ten common dishes
+(<i>dimlama, mastava, moshxorda, moshkichiri, tandir kabob, tuxum barak, shivit oshi, ganfan, halim,
+sumalak</i>), and openly licensed web photos are rare (we found 19 on Wikimedia Commons). We therefore
+took up to eight frames of the finished dish from 150 YouTube cooking videos, 576 frames in total, each
+checked by eye, plus 14 crops of dishes from Telegram menu posters.</p>
+<p><b class="k">Public data.</b> CAFD (10,969 / 2,735 / 2,698 train / val / test) [2], box crops of known
+dishes from CAFSD [3] (17,906 crops of 56 dishes) and two dolma classes of TurkishFoods-25 [10] (600
+photos). 1,354 of all added photos were near-copies of CAFD val/test or Telegram test photos and were
+removed before splitting. A second test set of 97 web
+photos covers 18 dishes that CAFD lacks.</p>
+
+
+<div class="tab">
+<div class="tcap"><b>Table 1.</b> Data used. Collected sources are ours; the training set of the final model
+has 26,305 photos of 71 dishes (dishes with at least 50 photos).</div>
+<table>
+<thead><tr><th>Source</th><th>Dishes</th><th>Photos</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td>Telegram, hand-checked (ours)</td><td>30</td><td>377</td><td>train</td></tr>
+<tr><td>Telegram test set (ours)</td><td>26</td><td>152</td><td>test</td></tr>
+<tr><td>Video frames, poster crops (ours)</td><td>10</td><td>590</td><td>train</td></tr>
+<tr><td>Wikimedia Commons, open licence</td><td>6</td><td>19</td><td>train</td></tr>
+<tr><td>Web photos, non-CAFD dishes</td><td>18</td><td>97</td><td>test</td></tr>
+<tr><td>CAFD [2]</td><td>42</td><td>16,402</td><td class="nw">train/val/test</td></tr>
+<tr><td>CAFSD crops [3], dolma [10]</td><td>57</td><td>18,506</td><td class="nw">train/held out</td></tr>
+</tbody></table>
+</div>
+
+<figure class="wide">
+  <img src="fig_dishes.svg" alt="Stacked bar chart of photos per dish, public versus collected">
+  <figcaption><b>Figure 2.</b> Photos available per catalogue dish (log scale), public sources in blue and
+  photos we collected in orange. Twelve dishes have only our photos. Perashki has none and tuxum barak
+  48, under the minimum of 50; both are recognised from their text description alone. The long tail is why the collected data matters more than its size suggests.</figcaption>
+</figure>
+
+<h2>4. Method</h2>
+<figure>
+<svg class="diagram" viewBox="0 0 330 118" xmlns="http://www.w3.org/2000/svg" font-family="Times New Roman, serif" font-size="8.2">
+  <defs><marker id="ar" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#444"/></marker></defs>
+  <g fill="none" stroke="#444" stroke-width="0.8">
+    <rect x="2" y="44" width="40" height="26" rx="3"/>
+    <rect x="58" y="14" width="78" height="26" rx="3" fill="#e8f1fc" stroke="#257de0"/>
+    <rect x="58" y="76" width="78" height="26" rx="3"/>
+    <rect x="152" y="14" width="74" height="26" rx="3" fill="#fdeee6" stroke="#f47230"/>
+    <rect x="152" y="76" width="74" height="26" rx="3"/>
+    <rect x="242" y="14" width="86" height="26" rx="3"/>
+    <rect x="242" y="76" width="86" height="26" rx="3"/>
+    <path d="M42,57 L50,57 L50,27 L57,27" marker-end="url(#ar)"/>
+    <path d="M50,57 L50,89 L57,89" marker-end="url(#ar)"/>
+    <path d="M136,27 L151,27" marker-end="url(#ar)"/>
+    <path d="M136,89 L151,89" marker-end="url(#ar)"/>
+    <path d="M226,27 L241,27" marker-end="url(#ar)"/>
+    <path d="M226,89 L241,89" marker-end="url(#ar)"/>
+    <path d="M285,76 L285,41" marker-end="url(#ar)" stroke-dasharray="2,1.5"/>
+  </g>
+  <g fill="#111" text-anchor="middle">
+    <text x="22" y="55">photo</text><text x="22" y="64">224 px</text>
+    <text x="97" y="25">CLIP ViT-B/16 image</text><text x="97" y="34">tower, fine-tuned</text>
+    <text x="97" y="87">CLIP ViT-B/16 image</text><text x="97" y="96">tower, pretrained</text>
+    <text x="189" y="25">linear head (text-</text><text x="189" y="34">init.; 2 zero-shot rows)</text>
+    <text x="189" y="87">"food" vs 10</text><text x="189" y="96">non-food prompts</text>
+    <text x="285" y="25">softmax(z / T), T = 0.72</text><text x="285" y="34">p &#8805; 0.80 ? dish : unsure</text>
+    <text x="285" y="87">food gate</text><text x="285" y="96">p(food) &lt; 0.5 : not food</text>
+  </g>
+</svg>
+<figcaption><b>Figure 3.</b> Inference. One fine-tuned tower names the dish; a frozen copy of the pretrained
+tower only checks that the photo shows food. Both run in one ONNX graph in the browser.</figcaption>
+</figure>
+<p><b class="k">Encoder and head.</b> We use the image tower of OpenCLIP ViT-B/16 pretrained on LAION-2B
+[5, 6] (ViT-B/32 as the baseline). Each dish gets a text prototype: the mean normalized text embedding
+of three prompts (&ldquo;a photo of {dish}, Uzbek cuisine.&rdquo; and two variants) built from a short
+English description. The linear head <i>s</i>&middot;<i>x</i><i>W</i><sup>T</sup>+<i>b</i> on the
+normalized image embedding <i>x</i> is initialised with <i>W</i> = text prototypes, so even untrained rows
+start as a zero-shot classifier.</p>
+<p><b class="k">Fine-tuning.</b> The whole image tower and head are trained for 10 epochs with AdamW
+(weight decay 0.05), a one-cycle schedule, batch 64 and label smoothing 0.1. The last transformer block
+uses learning rate 2&middot;10<sup>-5</sup>, and each earlier block 0.75&times; the one after it [8], so
+early, generic layers stay close to their pretrained values; the head uses 50&times;. Augmentation:
+random resized crops (scale 0.5&ndash;1), horizontal flips, colour jitter and random erasing.</p>
+<p><b class="k">Dishes without photos.</b> Fine-tuning pushes the head rows of untrained dishes below all
+trained ones, so they would never be predicted. At inference those rows are replaced by their text
+prototypes, with the mean trained bias.</p>
+<p><b class="k">Calibration and rejection.</b> A temperature (<i>T</i> = 0.72) is fitted on CAFD val [9],
+which lowers the expected calibration error from 9.5% to 1.6%. The model answers only when the top
+probability is at least 0.80, the lowest threshold with &ge;95% accuracy among answered photos, kept
+high to reject dishes outside the catalogue. A separate zero-shot gate with the pretrained tower
+(&ldquo;a photo of food&rdquo; vs. ten non-food prompts) flags photos that are not food; the fine-tuned
+tower lost this ability (with B/32, 55% of food photos scored below 0.5, against 3.5% before).</p>
+<p><b class="k">Deployment.</b> Both towers, the head, the temperature and the gate are exported to one
+ONNX graph and run in the browser with onnxruntime-web; photos never leave the device.</p>
+
+<h2>5. Experiments</h2>
+<p><b class="k">Setup.</b> Training ran on a free Kaggle T4 GPU (B/16: 40 minutes of training, 87 minutes for the whole notebook with downloads). We report top-1
+and top-5 accuracy on three test sets that are never used for training or model selection: our 152
+Telegram photos, the 97 web photos and the 2,698 CAFD test photos. Model selection uses CAFD val only.</p>
+
+<div class="tab">
+<div class="tcap"><b>Table 2.</b> Main results, top-1 / top-5 (%). Each row changes one thing over the row
+above it. Frozen = linear head on the pretrained B/32 encoder.</div>
+<table>
+<thead><tr><th>Model</th><th class="nw">Telegram</th><th class="nw">Web</th><th class="nw">CAFD</th></tr></thead>
+<tbody>
+<tr><td>Zero-shot B/32, text only</td><td>&ndash;</td><td>&ndash;</td><td class="nw">50.7 / 89.9</td></tr>
+<tr><td>Frozen B/32 + head</td><td class="nw">60.5 / 89.5</td><td>80.4</td><td>87.4</td></tr>
+<tr><td>Fine-tuned B/32, caption labels</td><td class="nw">57.9 / 87.5</td><td>&ndash;</td><td>92.1</td></tr>
+<tr><td>+ checked labels, video frames</td><td class="nw">75.7 / 92.1</td><td class="nw">79.4 / 95.9</td><td>92.3</td></tr>
+<tr><td><b>+ ViT-B/16, 10 epochs</b></td><td class="nw"><b>82.9 / 98.0</b></td><td class="nw"><b>85.6 / 100</b></td><td><b>93.2</b></td></tr>
+</tbody></table>
+</div>
+
+<figure>
+  <img src="fig_results.svg" alt="Bar chart of top-1 accuracy for B/32 and B/16 on the three test sets">
+  <figcaption><b>Figure 4.</b> Top-1 accuracy of the fine-tuned B/32 and B/16 models on the same test
+  photos. The gain is largest on our real-world Telegram photos (+7.2) and smallest on CAFD (+0.9).</figcaption>
+</figure>
+
+<h3>5.1 What mattered</h3>
+<p><b class="k">Clean labels beat more labels.</b> Fine-tuning on the automatic caption labels was
+<i>worse</i> on real photos than the frozen encoder (57.9 vs. 60.5 top-1), although it gained 4.7 points on
+CAFD: the model learned the noise. After the hand check, with fewer but correct Telegram labels and the
+video frames, the same recipe reached 75.7, the largest single gain in the project.</p>
+<p><b class="k">Larger backbone.</b> Switching from 32&times;32 to 16&times;16 patches (four times more
+tokens, same parameter count) added 7.2 points on Telegram photos, 6.2 on web photos and 0.9 on CAFD, and
+lifted top-5 on Telegram to 98.0%. The B/16 run was ahead of B/32 at every epoch (Fig. 5).</p>
+
+<figure>
+  <img src="fig_curves.svg" alt="Line chart of CAFD validation accuracy per epoch for B/32 and B/16">
+  <figcaption><b>Figure 5.</b> CAFD validation top-1 per epoch. B/32 was trained for 8 epochs, B/16 for 10.</figcaption>
+</figure>
+
+<p><b class="k">Frozen features are already strong.</b> Before fine-tuning we compared classifiers on frozen
+B/32 features (Table 3). A linear head adds 38 points over zero-shot, so CLIP's features already separate
+the dishes; the text-initialised head matches logistic regression with the full data, is better with one
+or two photos per dish (58.6 vs. 49.0 with one), and, unlike k-NN or logistic regression, can also score
+dishes without photos.</p>
+<div class="tab">
+<div class="tcap"><b>Table 3.</b> Classifiers on frozen CLIP B/32 features, CAFD test (2,698 photos, 42 dishes).
+&ldquo;Open&rdquo;: the 31 dishes without CAFD photos compete as zero-shot rows.</div>
+<table>
+<thead><tr><th>Classifier</th><th class="nw">top-1</th><th class="nw">top-5</th><th class="nw">macro-F1</th><th class="nw">open top-1</th></tr></thead>
+<tbody>
+<tr><td>Zero-shot (text only)</td><td>50.7</td><td>89.9</td><td>51.2</td><td>47.4</td></tr>
+<tr><td>k-NN, k = 20</td><td>85.4</td><td>98.4</td><td>82.8</td><td>n/a</td></tr>
+<tr><td>Logistic regression</td><td>88.9</td><td>99.2</td><td>87.5</td><td>n/a</td></tr>
+<tr><td>Text-initialised head + calibration</td><td>89.0</td><td>99.3</td><td>87.6</td><td>87.8</td></tr>
+<tr><td>Fine-tuned B/16 (final)</td><td><b>93.2</b></td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
+</tbody></table>
+</div>
+
+<p><b class="k">How many photos does a dish need?</b> With a frozen B/32 encoder and logistic regression
+on CAFD (Fig. 6), one photo per dish gives 49%, 8 give 76%, 32 give 85% and 64 give 87%, close to the
+89% of the full data. We used this to set the minimum of 50 training photos per dish and the
+collection target for the rare dishes.</p>
+
+<figure>
+  <img src="fig_fewshot.svg" alt="Line chart of accuracy against training photos per dish">
+  <figcaption><b>Figure 6.</b> CAFD test accuracy against the number of training photos per dish (frozen
+  B/32, logistic regression, mean of 3 subsamples). The dashed line is zero-shot.</figcaption>
+</figure>
+
+<h3>5.2 What did not help</h3>
+<ul>
+<li><b class="k">Test-time tricks</b> on B/32: averaging the prediction of the photo and its mirror image,
+and blending with the frozen head (weight chosen on CAFD val), gained 0.4 points on CAFD and 5 on web
+photos but lost 2.7 on Telegram photos, so we did not use them.</li>
+<li><b class="k">Dynamic int8 quantization</b> for the browser kept B/32's accuracy but cut B/16 from
+85.6% to 57.7% on the web photos (per-channel: 60.8%). Quantizing only the weights to 8 bits, with float
+activations, kept exactly PyTorch's 85.6% at 190 MB (658 MB in float32).</li>
+<li>Lowering the minimum photos per dish from 50 to 20&ndash;40 (frozen head) did not improve overall accuracy.</li>
+</ul>
+
+<h3>5.3 Unsure answers and errors</h3>
+<div class="tab">
+<div class="tcap"><b>Table 4.</b> The &ldquo;unsure&rdquo; threshold trades answers for accuracy (B/32, CAFD val
+for known dishes; 402 Food-101 photos of 67 dishes outside the catalogue).</div>
+<table>
+<thead><tr><th>Threshold</th><th>unknown dishes answered</th><th>known answered</th><th>accuracy when answered</th></tr></thead>
+<tbody>
+<tr><td>0.62 (95% accuracy)</td><td>47%</td><td>92%</td><td>95.2%</td></tr>
+<tr><td><b>0.80 (used)</b></td><td>30%</td><td>87%</td><td>96.8%</td></tr>
+<tr><td>0.90</td><td>21%</td><td>82%</td><td>97.8%</td></tr>
+<tr><td>0.95</td><td>13%</td><td>76%</td><td>98.7%</td></tr>
+</tbody></table>
+</div>
+<p>At the 0.80 threshold the B/16 model answers 91% of CAFD val photos with 97.0% accuracy, and 67% of
+Telegram test photos with 96.1% accuracy; the rest are shown as &ldquo;unsure&rdquo; with the top
+candidates. Most remaining errors are between related dishes: <i>gulyash</i> (goulash) is the weakest
+class on Telegram photos (2 of 9 right, confused with <i>ganfan</i>, plov and mashed potatoes, which it
+is served with), the three grilled <i>shashlik</i> types are confused with each other, and
+<i>moshxorda</i> with <i>moshkichiri</i>, two mung bean dishes. On web photos, <i>dimlama</i> (a stew of
+meat and vegetables, 0 of 5) is the main failure; its training photos are almost all video frames. Figure 7 shows every Telegram test dish.</p>
+<figure>
+  <img src="fig_telegram_dishes.svg" alt="Horizontal bar chart of per-dish accuracy on the Telegram test set">
+  <figcaption><b>Figure 7.</b> B/16 top-1 accuracy per dish on our Telegram test set, with the number of photos
+  right out of the test photos of that dish. Most dishes with errors have only a few test photos.</figcaption>
+</figure>
+
+<h2>6. Limitations</h2>
+<ul>
+<li>The Telegram test set has 152 photos (26 dishes, some with 1&ndash;3 photos), so differences below
+about 3 points are within noise. The web test set has no recorded sources.</li>
+<li>Dishes outside the catalogue are still often named with confidence: with B/32 at the 0.80 threshold,
+30% of 402 Food-101 photos of unknown dishes received an answer. This was not re-measured for B/16.</li>
+<li>Two dishes are recognised only from text, and the video frames show studio-like plating, unlike
+lunch boxes. One photo with several dishes gets one label.</li>
+<li>Calories are typical values per recipe, not an estimate of the portion in the photo.</li>
+<li>Telegram photos and video frames belong to their authors; we share them for non-commercial research
+only. CAFD is CC BY-NC 4.0, so the model is non-commercial.</li>
+</ul>
+
+<h2>7. Conclusion</h2>
+<p>For a cuisine that public datasets barely cover, the most valuable work was collecting real local
+photos and checking their labels by hand; with clean labels, a larger pretrained backbone gave a further
+large gain. The final model recognises 73 dishes, is right on 83% of real Telegram photos on the first
+guess and on 98% within five guesses, and runs in a web browser.</p>
+<p class="left"><b class="k">Availability.</b> Dataset:
+<a href="https://huggingface.co/datasets/uzbek-dish-recognizer/uzbek-dish-data">huggingface.co/datasets/uzbek-dish-recognizer/uzbek-dish-data</a>.
+Model: <a href="https://huggingface.co/uzbek-dish-recognizer/uzbek-dish-clip">huggingface.co/uzbek-dish-recognizer/uzbek-dish-clip</a>.
+Demo: <a href="https://huggingface.co/spaces/uzbek-dish-recognizer/uzbek-dish-recognizer">huggingface.co/spaces/uzbek-dish-recognizer/uzbek-dish-recognizer</a>.
+Code: the project repository (submitted with this report).</p>
+
+<h2>References</h2>
+<div class="refs">
+<p>[1] L. Bossard, M. Guillaumin, L. Van Gool. Food-101: Mining discriminative components with random forests. ECCV, 2014.</p>
+<p>[2] A. Karabay, A. Bolatov, H. A. Varol, M.-Y. Chan. A Central Asian Food Dataset for personalized dietary interventions. Nutrients 15(7):1728, 2023.</p>
+<p>[3] ISSAI. Central Asian Food Scenes Dataset. huggingface.co/datasets/issai/Central_Asian_Food_Scenes_Dataset.</p>
+<p>[4] A. Radford et al. Learning transferable visual models from natural language supervision. ICML, 2021.</p>
+<p>[5] C. Schuhmann et al. LAION-5B: An open large-scale dataset for training next generation image-text models. NeurIPS Datasets and Benchmarks, 2022.</p>
+<p>[6] M. Cherti et al. Reproducible scaling laws for contrastive language-image learning. CVPR, 2023.</p>
+<p>[7] A. Kumar, A. Raghunathan, R. Jones, T. Ma, P. Liang. Fine-tuning can distort pretrained features and underperform out-of-distribution. ICLR, 2022.</p>
+<p>[8] H. Bao, L. Dong, S. Piao, F. Wei. BEiT: BERT pre-training of image transformers. ICLR, 2022.</p>
+<p>[9] C. Guo, G. Pleiss, Y. Sun, K. Q. Weinberger. On calibration of modern neural networks. ICML, 2017.</p>
+<p>[10] yunusserhat. TurkishFoods-25. huggingface.co/datasets/yunusserhat/TurkishFoods-25.</p>
+<p>[11] D. Hendrycks, K. Gimpel. A baseline for detecting misclassified and out-of-distribution examples in neural networks. ICLR, 2017.</p>
+<p>[12] C. Zhang, S. Bengio, M. Hardt, B. Recht, O. Vinyals. Understanding deep learning requires rethinking generalization. ICLR, 2017.</p>
+</div>
+</main>
+</body>
+</html>

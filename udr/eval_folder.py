@@ -14,14 +14,14 @@ from pathlib import Path
 import torch
 from PIL import Image
 
-from .common import DEFAULT_BACKBONE, REPORTS_DIR, list_images
+from .common import released_backbone, DEFAULT_BACKBONE, REPORTS_DIR, list_images
 from .predict import Recognizer
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("root", type=Path)
-    ap.add_argument("--backbone", default=DEFAULT_BACKBONE)
+    ap.add_argument("--backbone", default=released_backbone())
     ap.add_argument("--frozen", action="store_true", help="use the frozen-backbone head even if a fine-tuned model exists")
     args = ap.parse_args()
 
